@@ -1214,7 +1214,8 @@ mark{background:var(--accent-soft);color:var(--fg);padding:0 2px;border-radius:2
     closeMenu();
   }
   let pending=null;
-  window.addEventListener('hashchange',()=>{show(location.hash.slice(1),pending);pending=null});
+  function route(){const h=decodeURIComponent(location.hash.slice(1));const el=h&&document.getElementById(h);const tab=el&&el.closest('.tab');if(tab&&!bySlug[h]){show(tab.dataset.slug,h);return true}return false}
+  window.addEventListener('hashchange',()=>{if(!pending&&route())return;show(location.hash.slice(1),pending);pending=null});
   document.addEventListener('click',e=>{
     const a=e.target.closest('a[href^="#"]');if(!a)return;
     e.preventDefault();
@@ -1250,7 +1251,7 @@ mark{background:var(--accent-soft);color:var(--fg);padding:0 2px;border-radius:2
       (hits.length?'':'<p>Nothing matched. Try a Sphere name, a Background or a rule like “threshold”.</p>');
     tabs.forEach(t=>t.hidden=true);results.hidden=false;window.scrollTo(0,0);
   }
-  show(location.hash.slice(1)||'fundamentals');
+  if(!route())show(location.hash.slice(1)||'fundamentals');
 })();
 </script>
 
