@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wonder Crafting Card</title>
+<meta name="description" content="Work out the cost, roll and Paradox of crafting a Wonder, step by step.">
+<meta name="theme-color" content="#7b3d86">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Neffable Mage Tools">
+<meta property="og:title" content="Wonder Crafting Card">
+<meta property="og:description" content="Work out the cost, roll and Paradox of crafting a Wonder, step by step.">
+<meta property="og:url" content="https://neffable.github.io/neffable-mage-tools/wonders/">
+<meta property="og:image" content="https://neffable.github.io/neffable-mage-tools/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon.png">
+<script>
+/* Discord Activity support. Outside Discord this does nothing.
+   Discord opens Activities with frame_id in the address; it is carried along on links between tools. */
+(function(){
+  var CLIENT_ID = "1576439111961542676";
+  var q = new URLSearchParams(location.search);
+  if (!q.has("frame_id")) return;
+  document.documentElement.classList.add("in-discord");
+  document.addEventListener("click", function(e){
+    var a = e.target.closest && e.target.closest("a[href]");
+    if (!a || a.getAttribute("href").charAt(0) === "#") return;
+    var u = new URL(a.href, location.href);
+    if (u.origin !== location.origin) return;
+    if (!u.searchParams.has("frame_id")) { q.forEach(function(v,k){ u.searchParams.set(k,v); }); a.href = u.toString(); }
+  }, true);
+  var s = document.createElement("script");
+  s.src = "../discord-sdk.js";
+  s.onload = function(){
+    try { var sdk = new window.DiscordSDK(CLIENT_ID); sdk.ready().then(function(){ window.discordSdk = sdk; }).catch(function(e){ console.warn("Discord handshake failed", e); }); }
+    catch(e) { console.warn("Discord SDK error", e); }
+  };
+  document.head.appendChild(s);
+})();
+</script>
+<style>
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:500 700;font-display:swap;src:url(../fonts/fraunces-normal-500-700.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:400 600;font-display:swap;src:url(../fonts/inter-normal-400-500-600.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/jetbrains-mono-normal-500.woff2) format("woff2")}
+
+/* Layout: a workbench card. Recipe on the left, roll log and running tally on the right; stacks on phones. */
+:root{
+  --bg:#eef0f5; --surface:#ffffff; --ink:#1b1e2b; --muted:#5d6378; --line:#d6d9e4;
+  --brass:#8f6516; --brass-soft:#f3e7cc; --good:#2f7a4c; --warn:#a35d10; --bad:#b0322f;
+  --chip-good:#dcefe3; --chip-warn:#f8e6cf; --chip-bad:#f6dcdb;
+  --display:"Fraunces", Georgia, "Times New Roman", serif;
+  --body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12141c; --surface:#1b1e29; --ink:#e7e8ef; --muted:#9aa0b5; --line:#2e3242;
+  --brass:#e0b45a; --brass-soft:#3a3020; --good:#6fca93; --warn:#f0a95a; --bad:#f08a86;
+  --chip-good:#1f3a2a; --chip-warn:#3d2c17; --chip-bad:#432221; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12141c; --surface:#1b1e29; --ink:#e7e8ef; --muted:#9aa0b5; --line:#2e3242;
+  --brass:#e0b45a; --brass-soft:#3a3020; --good:#6fca93; --warn:#f0a95a; --bad:#f08a86;
+  --chip-good:#1f3a2a; --chip-warn:#3d2c17; --chip-bad:#432221; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;font-weight:700}
+h1{font-size:1.9rem;letter-spacing:-.01em}
+h2{font-size:1.15rem}
+h3{font-size:.78rem;font-family:var(--body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+p{margin:0}
+.lede{color:var(--muted);max-width:68ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar select{min-width:0;flex:1 1 220px;max-width:360px}
+button{font:500 14px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer}
+button:hover{border-color:var(--brass)}
+button.primary{background:var(--brass);border-color:var(--brass);color:var(--surface)}
+button.danger{color:var(--bad)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+input,select,textarea{font:14px var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 9px;width:100%;min-width:0}
+input[type=checkbox]{width:auto}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.fields .full{grid-column:1/-1}
+@media (max-width:460px){.fields{grid-template-columns:minmax(0,1fr)}}
+label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted);font-weight:500}
+label.check{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:.88rem}
+.derived{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.stat{border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:var(--bg)}
+.stat b{display:block;font:500 1.15rem var(--mono);font-variant-numeric:tabular-nums}
+.stat span{font-size:.75rem;color:var(--muted)}
+.notes{display:flex;flex-direction:column;gap:6px;font-size:.85rem}
+.note{padding:7px 10px;border-radius:7px;background:var(--brass-soft)}
+.note.bad{background:var(--chip-bad);color:var(--bad)}
+.steps{display:flex;flex-direction:column;gap:10px}
+.step{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.step .name{font-weight:600}
+.step .count{font:500 .95rem var(--mono);font-variant-numeric:tabular-nums}
+.meter{grid-column:1/-1;height:8px;background:var(--bg);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--brass);width:0;transition:width .25s}
+.meter.done i{background:var(--good)}
+.chip{display:inline-block;font:600 .75rem var(--body);padding:3px 9px;border-radius:99px;letter-spacing:.03em}
+.chip.good{background:var(--chip-good);color:var(--good)}
+.chip.warn{background:var(--chip-warn);color:var(--warn)}
+.chip.bad{background:var(--chip-bad);color:var(--bad)}
+.addroll{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr) auto auto;gap:8px;align-items:end}
+@media (max-width:520px){.addroll{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
+td.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.tally{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:.9rem}
+.tally dt{color:var(--muted)} .tally dd{margin:0;font:500 .92rem var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px}
+.confirm{display:flex;gap:8px;align-items:center;font-size:.85rem}
+.loadpanel{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.loadpanel label{font-size:.85rem}
+.loadpanel textarea{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all}
+.empty{color:var(--muted);font-size:.88rem}
+.footer{color:var(--muted);font-size:.8rem;max-width:80ch}
+@media (prefers-reduced-motion:reduce){.meter i{transition:none}}
+[hidden]{display:none !important}
+.sub{display:flex;flex-direction:column;gap:10px}
+input:disabled,select:disabled{opacity:.5}
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header style="display:flex;flex-direction:column;gap:6px">
+    <h1>Wonder Crafting Card</h1>
+    <p class="lede">Fill in the recipe, then log each roll as it happens. The card works out the successes, difficulty, roll limit, Paradox and costs using the Crafting Wonders rules from The Neffable Guide to Magick.</p>
+  </header>
+
+  <div class="bar">
+    <select id="cardPick" aria-label="Choose a crafting card"></select>
+    <button id="newCard" class="primary">New card</button>
+    <button id="copyCard">Copy summary</button>
+    <button id="copyCode">Copy save code</button>
+    <button id="loadCode">Load save code</button>
+    <span id="delWrap"><button id="delCard" class="danger">Delete card</button></span>
+    <span id="copyMsg" class="empty" role="status"></span>
+  </div>
+  <div id="loadPanel" class="loadpanel" hidden>
+    <label for="codeIn">Paste a save code to add that card to your list. Your other cards stay as they are.</label>
+    <textarea id="codeIn" rows="3" placeholder="WCC1:..." spellcheck="false"></textarea>
+    <div class="confirm"><button id="codeGo" class="primary">Load card</button><button id="codeCancel">Cancel</button><span id="codeMsg" role="status"></span></div>
+  </div>
+
+  <div class="grid">
+    <section class="panel" aria-labelledby="recipeH">
+      <div class="head"><h2 id="recipeH">Recipe</h2><span id="statusChip" class="chip warn">In progress</span></div>
+      <div class="fields">
+        <label class="full">Wonder<input id="f_name" type="text"></label>
+        <label>Type<select id="f_type"></select></label>
+        <label>Dots<input id="f_dots" type="number" min="1" max="5"></label>
+        <label class="full">Effect(s)<input id="f_effect" type="text" placeholder="e.g. Time 4: freeze air underfoot"></label>
+        <label>Highest Effect Sphere<input id="f_sphere" type="number" min="0" max="5"></label>
+        <label>Extra properties<input id="f_extras" type="number" min="0" max="5" title="Extra features or benefits that add +5 Quintessence and +3 successes each"></label>
+        <label class="check full"><input id="f_push" type="checkbox"> Push Arete one past the cap (+5 Quintessence, +3 successes)</label>
+        <label>Maker's Arete<input id="f_arete" type="number" min="1" max="10"></label>
+        <label>Maker's permanent Willpower<input id="f_wp" type="number" min="1" max="10"></label>
+        <label class="full">Where it's crafted<select id="f_where">
+          <option value="sanctum">In a Sanctum (coincidental, +3)</option>
+          <option value="nowit">Vulgar, no witnesses (+4)</option>
+          <option value="wit">Vulgar, with witnesses (+5)</option></select></label>
+        <label>Resonance<select id="f_res">
+          <option value="-2">Appropriate (−2)</option><option value="-1">Suitable (−1)</option>
+          <option value="0">Neutral (0)</option><option value="1">Conflicting (+1)</option><option value="2">Opposed (+2)</option></select></label>
+        <label>Purification<select id="f_pur">
+          <option value="0">None (0)</option><option value="-1">Simple (−1)</option>
+          <option value="-2">Extensive (−2)</option><option value="-3">Elaborate (−3)</option></select></label>
+        <label class="check full" id="factoryWrap"><input id="f_factory" type="checkbox"> Made in a Technocratic factory (no Willpower or personal Quintessence)</label>
+      </div>
+      <div class="sub" id="fetishWrap" hidden>
+        <h3>The spirit</h3>
+        <div class="fields">
+          <label class="full">Is the spirit willing?<select id="f_spirit">
+            <option value="willing">Willing (a Pact through Bargaining, no roll)</option>
+            <option value="unwilling">Unwilling (Contest of Wills: Arete vs Willpower)</option></select></label>
+          <label id="swpWrap">Spirit's Willpower<input id="f_swp" type="number" min="1" max="10"></label>
+          <label class="check" id="wrackWrap"><input id="f_wracked" type="checkbox"> Wracked past half its Essence (+1 to the spirit)</label>
+          <label class="check full" id="pactWrap"><input id="f_pact" type="checkbox"> The Pact is sealed</label>
+        </div>
+      </div>
+      <h3>Foundation roll</h3>
+      <div class="fields">
+        <label class="full">Foundation<select id="f_found">
+          <option value="made">Made from scratch (full foundation roll)</option>
+          <option value="bought">Bought, then personalised (half the successes)</option>
+          <option value="skip">Bought, used as it is (no roll, +1 investment difficulty)</option></select></label>
+        <label>Base difficulty<input id="f_fdiff" type="number" min="3" max="10"></label>
+        <label>Successes needed<input id="f_fneed" type="number" min="0" max="60"></label>
+        <label>Materials<select id="f_mat">
+          <option value="1">Crappy (+1)</option><option value="0">Good (0)</option><option value="-1">Best (−1)</option></select></label>
+        <label>Workshop<select id="f_shop">
+          <option value="3">Improvised, badly (+3)</option><option value="2">Improvised (+2)</option><option value="1">Makeshift (+1)</option>
+          <option value="0">Ordinary tools (0)</option><option value="-1">Good workshop (−1)</option><option value="-2">Well stocked (−2)</option><option value="-3">Superb workshop (−3)</option></select></label>
+        <label class="check"><input id="f_rush" type="checkbox"> Rush job (+2)</label>
+        <label class="check"><input id="f_xtime" type="checkbox"> Extra time (−1)</label>
+        <label class="check full"><input id="f_research" type="checkbox"> Extensive research (−2)</label>
+      </div>
+      <h3>Worked out for you</h3>
+      <div class="derived" id="derived"></div>
+      <div class="notes" id="notes"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="progH">
+      <div class="head"><h2 id="progH">Progress</h2><span class="empty" id="nextDiff"></span></div>
+      <div class="steps" id="steps"></div>
+
+      <h3>Log a roll</h3>
+      <div class="addroll">
+        <label>Step<select id="r_step">
+          <option value="foundation">1. Foundation</option>
+          <option value="energy">2. Energy</option>
+          <option value="investment">3. Investment</option></select></label>
+        <label>Successes<input id="r_succ" type="number" min="0" max="20" value="0"></label>
+        <label class="check"><input id="r_botch" type="checkbox"> Botch</label>
+        <button id="addRoll" class="primary">Add roll</button>
+        <label>Quintessence spent<select id="r_q" title="Each point lowers this roll's difficulty by 1 (energy and investment only)">
+          <option value="0">None</option><option value="1">1 (−1)</option><option value="2">2 (−2)</option><option value="3">3 (−3)</option></select></label>
+        <label class="check"><input id="r_wp" type="checkbox"> Willpower (+1 success)</label>
+      </div>
+      <div id="botchBox"></div>
+
+      <div class="tablewrap"><table>
+        <thead><tr><th>#</th><th>Step</th><th>Diff</th><th>Result</th><th></th></tr></thead>
+        <tbody id="log"></tbody>
+      </table></div>
+
+      <h3>Running tally</h3>
+      <dl class="tally" id="tally"></dl>
+    </section>
+  </div>
+
+  <p class="footer">Cards are saved in this browser only. Use Copy summary to keep a record elsewhere or share it with your players. Energy rolls use the investment's base difficulty, before Resonance and purification. Quintessence spent on a roll lowers that roll's difficulty, within the ±3 cap. Willpower adds one success to a roll.</p>
+</div>
+
+<script>
+const TYPES = {
+  Artifact:  {seal:4, wp:0, pq:false, q:"dot",   arete:"user",  energy:true,  note:"Uses the wearer's own Arete. Awakened users only."},
+  Invention: {seal:4, wp:0, pq:false, q:"dot",   arete:"user",  energy:true,  note:"Uses the user's own Arete. Enlightened users only."},
+  Talisman:  {seal:4, wp:1, pq:true,  q:"arete", arete:"own",   energy:true,  note:"Rolls its own Arete. Anyone who knows how can use it."},
+  Device:    {seal:4, wp:1, pq:true,  q:"arete", arete:"own",   energy:true,  factory:true, note:"Rolls its own Arete (Enlightenment)."},
+  Charm:     {seal:3, wp:0, pq:false, q:"none",  arete:"maker", energy:true,  note:"One Effect, works once. Up to Arete × 2 Charms per batch, one investment for the batch."},
+  Gadget:    {seal:3, wp:0, pq:false, q:"none",  arete:"maker", energy:true,  note:"One Effect, works once. Up to Arete × 2 per batch, one investment for the batch."},
+  Fetish:    {seal:4, wp:0, pq:false, q:"none",  arete:"gnosis", energy:false, note:"Spirit 4 binds or bargains with a spirit. No Prime Effect or Quintessence needed. The Fetish rolls the spirit's own Gnosis. This card is for permanent Fetishes: a quick binding makes a temporary one with no crafting, and permanent Paradox applies if it lasts over a day."},
+  Grimoire:  {seal:4, wp:1, pq:false, q:"none",  arete:"none",  energy:true,  note:"Prime 4 / Mind 3 (or Mind 2 with Art or Expression 4+). Each benefit after the first is an extra property."},
+  Principia: {seal:4, wp:1, pq:false, q:"none",  arete:"none",  energy:true,  factory:true, note:"Prime 4 / Mind 3. Each benefit after the first is an extra property."},
+  Primer:    {seal:4, wp:2, pq:false, q:"none",  arete:"none",  energy:true,  minArete:5, minFound:30, note:"Prime 4 / Mind 3 / Spirit 3. Maker needs Arete 5+ and 30+ foundation successes."},
+  Relic:     {seal:5, wp:1, pq:false, q:"dot",   arete:"own",   energy:true,  note:"Life 5 / Prime 5. Carries 1 permanent Paradox per dot (Type B stickydox)."},
+  Periapt:   {seal:5, wp:0, pq:false, q:"dot",   arete:"none",  energy:false, note:"Matter 5 or Life 5 + Prime 3, fusing 10 Tass of one kind. Mixed Tass gives a flaw."},
+  Matrix:    {seal:5, wp:0, pq:false, q:"dot",   arete:"none",  energy:false, note:"Matter 5 or Life 5 + Prime 3, fusing 10 Tass of one kind. Mixed Tass gives a flaw."},
+  Trinket:   {seal:2, wp:0, pq:false, q:"none",  arete:"none",  energy:true,  note:"One simple Effect on a simple item. Investment needs twice the Effect's normal successes, so set the target by hand if needed."}
+};
+
+const KEY = "wonder-crafting-cards-v1";
+const WHERE_ADD = {sanctum:3, nowit:4, wit:5};
+const $ = id => document.getElementById(id);
+
+function exampleCards(){
+  return [
+    {id:"ex-knife", name:"Storm-glass knife (example)", type:"Talisman", dots:3, effect:"Forces 3: throws a lightning bolt", sphere:3, extras:0, push:false,
+     arete:4, wp:5, where:"sanctum", res:"-1", pur:"-1", skip:false, factory:false, fdiff:6, fneed:5, saved:null,
+     rolls:[{step:"foundation",s:2,b:false},{step:"foundation",s:1,b:false},{step:"foundation",s:2,b:false},
+            {step:"energy",s:3,b:false},{step:"energy",s:2,b:false},{step:"energy",s:3,b:false},
+            {step:"investment",s:3,b:false},{step:"investment",s:0,b:false},{step:"investment",s:2,b:false},{step:"investment",s:4,b:false}]},
+    {id:"ex-boots", name:"Skywalker's Boots (example)", type:"Artifact", dots:4, effect:"Time 4: freeze the air underfoot for a scene", sphere:4, extras:0, push:false,
+     arete:4, wp:6, where:"sanctum", res:"0", pur:"-1", skip:false, factory:false, fdiff:6, fneed:6, saved:null,
+     rolls:[{step:"foundation",s:3,b:false},{step:"foundation",s:3,b:false},{step:"energy",s:4,b:false}]}
+  ];
+}
+function blankCard(){
+  return {id:"c"+Date.now(), name:"New Wonder", type:"Talisman", dots:2, effect:"", sphere:2, extras:0, push:false,
+    arete:3, wp:5, where:"sanctum", res:"0", pur:"0", skip:false, factory:false, fdiff:6, fneed:5, saved:null, rolls:[]};
+}
+
+let state = {cards:exampleCards(), current:"ex-knife"};
+try{ const raw = localStorage.getItem(KEY); if(raw){ const s = JSON.parse(raw); if(s && Array.isArray(s.cards) && s.cards.length) state = s; } }catch(e){}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+function card(){ return state.cards.find(c=>c.id===state.current) || state.cards[0]; }
+
+function calc(c){
+  const t = TYPES[c.type];
+  const dots = clamp(+c.dots||1,1,5);
+  const props = (c.push?1:0) + (+c.extras||0);
+  const highest = Math.max(+c.sphere||0, t.seal);
+  let wArete = "—";
+  if(t.arete==="own") wArete = dots + (c.push?1:0);
+  else if(t.arete==="maker") wArete = +c.arete;
+  else if(t.arete==="user") wArete = "User's";
+  else if(t.arete==="gnosis") wArete = "Spirit's Gnosis";
+  let qHeld = 0;
+  if(t.q==="dot") qHeld = 5*dots; else if(t.q==="arete") qHeld = 5*(typeof wArete==="number"?wArete:dots);
+  const qNeed = t.energy ? 5*dots + 5*props : 0;
+  const eNeed = Math.ceil(qNeed/2);
+  const baseRaw = highest + WHERE_ADD[c.where];
+  let mods = (+c.res) + (+c.pur) + ((c.found||(c.skip?"skip":"made"))==="skip"?1:0);
+  mods = clamp(mods,-3,3);
+  const invRaw = baseRaw + mods;
+  const iNeedBase = 3*dots + 3*props;
+  const factory = t.factory && c.factory;
+  const wpCost = factory ? 0 : t.wp;
+  const pq = t.pq && !factory;
+  const limit = (+c.wp||0) + (+c.arete||0);
+  const cost = 2*dots + props;
+  // Fetish binding: willing = Pact, unwilling = Contest of Wills (mage's Arete vs spirit's Willpower).
+  const isF = c.type==="Fetish";
+  const unw = isF && (c.spirit||"unwilling")==="unwilling";
+  const swp = clamp(+c.swp||5,1,10);
+  const mTh = thresh(swp), mNeed = swp + mTh.extra;
+  const sBase = clamp(+c.arete||1,1,10);
+  const sTh = thresh(sBase + (c.wracked?1:0)), sNeed = sBase + sTh.extra;
+  return {t,dots,props,highest,wArete,qHeld,qNeed,eNeed,baseRaw,mods,invRaw,iNeedBase,wpCost,pq,limit,cost,isF,unw,mTh,mNeed,sTh,sNeed};
+}
+function clamp(v,a,b){ return Math.min(b,Math.max(a,v)); }
+function thresh(d){ const dd = Math.max(3,d); return dd>9 ? {diff:9, extra:dd-9} : {diff:dd, extra:0}; }
+
+function run(c, k){
+  // Walk the log in order to apply penalties, botch saves and totals.
+  let f=0, e=0, inv=0, used=0, penalty=0, botches=0, disaster=false, pqSpent=0, invSucRolls=0, qSpent=0, wpSpent=0;
+  let bm=0, bs=0, outcome=null; // Fetish contest: mage total, spirit total, "bound" | "grudge" | "free" | "run"
+  const rows = [];
+  const fd = foundDiff(c);
+  c.rolls.forEach((r,i)=>{
+    let diffShown;
+    if(r.step==="binding" || r.step==="spirit"){
+      // No Willpower or Quintessence on the contest. A 0-success roll is just no progress.
+      const mage = r.step==="binding", th = mage ? k.mTh : k.sTh;
+      diffShown = th.diff + (th.extra?` (+${th.extra})`:"");
+      let late = !!outcome;
+      if(!late){
+        if(mage) used++;
+        if(r.b){ outcome = mage ? "run" : "grudge"; if(mage) disaster = true; }
+        else if(mage){ bm += +r.s; if(bm>=k.mNeed) outcome="bound"; }
+        else { bs += +r.s; if(bs>=k.sNeed) outcome="free"; }
+      }
+      rows.push({i, r, diffShown, late});
+      return;
+    }
+    const w = r.w ? 1 : 0;
+    wpSpent += w;
+    if(r.step==="foundation"){
+      diffShown = fd.diff + (fd.extra?` (+${fd.extra})`:"");
+      if(!r.b) f += +r.s + w;
+    } else {
+      const q = +(r.q||0); qSpent += q;
+      const mods = r.step==="energy" ? clamp(-q,-3,3) : clamp(k.mods - q,-3,3);
+      const raw = k.baseRaw + mods + penalty;
+      const th = thresh(raw);
+      r = Object.assign({}, r, {s: (+r.s) + w});
+      diffShown = th.diff + (th.extra?` (+${th.extra})`:"");
+      used++;
+      if(r.b){
+        botches++;
+        if(botches===1 && c.saved===i){ // saved: lose one success from this step, +1 difficulty after
+          if(r.step==="energy") e = Math.max(0,e-1); else inv = Math.max(0,inv-1);
+          penalty++;
+        } else { disaster = true; }
+      } else if(+r.s===0){ penalty++; }
+      else {
+        if(r.step==="energy") e += +r.s; else { inv += +r.s; invSucRolls++; }
+      }
+    }
+    rows.push({i, r, diffShown});
+  });
+  if(k.pq) pqSpent = invSucRolls;
+  return {f,e,inv,used,penalty,botches,disaster,pqSpent,qSpent,wpSpent,fd,rows,bm,bs,outcome};
+}
+
+function paradoxFor(c,k,st){
+  const h = k.highest, extra = Math.max(0, st.used-1);
+  if(st.disaster){
+    const base = c.where==="sanctum" ? h : c.where==="nowit" ? 1+h : 2+2*h;
+    return {now: base+extra, text:`Botched: ${base} + ${extra} ritual = ${base+extra}`};
+  }
+  return {now: c.where==="sanctum"?0:1, atRisk: extra, text: c.where==="sanctum" ? "None on success (coincidental)" : "1 point on success (vulgar)"};
+}
+
+function opt(sel, list, val){ sel.innerHTML = list.map(v=>`<option${v===val?" selected":""}>${esc(v)}</option>`).join(""); }
+function esc(s){ return String(s).replace(/[&<>"]/g, ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch])); }
+
+const FIELDS = ["name","type","dots","effect","sphere","extras","push","arete","wp","where","res","pur","found","factory","fdiff","fneed","mat","shop","rush","xtime","research","spirit","swp","wracked","pact"];
+const FDEFAULTS = {mat:"0", shop:"0", rush:false, xtime:false, research:false, found:"made", spirit:"unwilling", swp:5, wracked:false, pact:false};
+function foundNeed(c, t){
+  const full = Math.max(+c.fneed||0, t.minFound||0);
+  const mode = c.found || (c.skip ? "skip" : "made");
+  return mode==="skip" ? 0 : mode==="bought" ? Math.ceil(full/2) : full;
+}
+function foundDiff(c){
+  const m = (+(c.mat??0)) + (+(c.shop??0)) + (c.rush?2:0) + (c.xtime?-1:0) + (c.research?-2:0);
+  return thresh((+c.fdiff||6) + clamp(m,-3,3));
+}
+function loadForm(c){
+  opt($("f_type"), Object.keys(TYPES), c.type);
+  Object.keys(FDEFAULTS).forEach(f=>{ if(c[f]===undefined) c[f]=FDEFAULTS[f]; });
+  FIELDS.forEach(f=>{ const el=$("f_"+f); if(!el) return; if(el.type==="checkbox") el.checked=!!c[f]; else el.value=c[f]; });
+}
+FIELDS.forEach(f=>{
+  const el=$("f_"+f); if(!el) return;
+  el.addEventListener("input", ()=>{ const c=card(); c[f] = el.type==="checkbox" ? el.checked : (el.type==="number" ? (el.value===""?"":+el.value) : el.value); save(); render(false); });
+});
+
+function render(reloadForm=true){
+  const c = card();
+  $("cardPick").innerHTML = state.cards.map(x=>`<option value="${esc(x.id)}"${x.id===c.id?" selected":""}>${esc(x.name||"Untitled")}</option>`).join("");
+  if(reloadForm) loadForm(c);
+  const k = calc(c), st = run(c,k);
+  $("factoryWrap").hidden = !k.t.factory;
+  $("fetishWrap").hidden = !k.isF;
+  $("swpWrap").hidden = $("wrackWrap").hidden = !k.unw;
+  $("pactWrap").hidden = !(k.isF && !k.unw);
+  const stepOpts = [["foundation","1. Foundation"],["energy","2. Energy"]].concat(
+    k.unw ? [["binding","3. Binding: mage's Arete"],["spirit","3. Binding: spirit's Willpower"]] : k.isF ? [] : [["investment","3. Investment"]]);
+  const prevStep = $("r_step").value;
+  $("r_step").innerHTML = stepOpts.map(([v,l])=>`<option value="${v}">${l}</option>`).join("");
+  if(stepOpts.some(([v])=>v===prevStep)) $("r_step").value = prevStep;
+
+  const fNeed = foundNeed(c, k.t);
+  const invTh = thresh(k.invRaw), baseTh = thresh(k.baseRaw);
+  const iNeed = k.iNeedBase + invTh.extra;
+  const eNeed = k.eNeed + (k.t.energy ? baseTh.extra : 0);
+
+  const derived = [
+    ["Wonder's Arete", k.wArete],
+    ["Quintessence held", k.qHeld || "None"],
+    ["Quintessence to make", k.t.energy ? k.qNeed : "None"],
+    ["Highest Sphere", k.highest],
+    ["Foundation difficulty", st.fd.diff + (st.fd.extra?` +${st.fd.extra}`:"")],
+    ["Energy difficulty", k.t.energy ? baseTh.diff + (baseTh.extra?` +${baseTh.extra}`:"") : "—"],
+    ...(k.unw ? [["Mage rolls Arete at", `${k.mTh.diff}, needs ${k.mNeed}`], ["Spirit rolls Willpower at", `${k.sTh.diff}, needs ${k.sNeed}`]]
+      : k.isF ? [["Binding", "Pact, no roll"]]
+      : [["Investment difficulty", invTh.diff + (invTh.extra?` +${invTh.extra}`:"")]]),
+    ["Roll limit", k.limit],
+    ["Permanent Willpower", k.wpCost],
+    ["Personal Q per success", k.pq ? "1" : "None"],
+    ["Cost if bought", k.cost + " pts"]
+  ];
+  $("derived").innerHTML = derived.map(([l,v])=>`<div class="stat"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
+
+  const notes = [k.t.note];
+  if(c.found==="bought") notes.push("Bought foundation: the personalising roll needs half the usual successes."); if(c.found==="skip") notes.push("Bought foundation used as it is: no foundation roll, +1 to the investment difficulty, and you can give it a flaw if the investment goes badly."); if(Math.abs((+c.res)+(+c.pur)+(c.found==="skip"?1:0))>3) notes.push("Modifiers are capped at ±3 in total.");
+  if(k.isF && !k.unw) notes.push("A willing spirit is bound through Bargaining and the Pact (see the Summoning, Bargaining and Binding page). Tick \"The Pact is sealed\" once the deal is struck.");
+  if(k.unw) notes.push("Contest of Wills: the mage rolls Arete at the spirit's Willpower, the spirit rolls Willpower at the mage's Arete. Whoever gets there first wins. No Willpower or Quintessence can be spent, and a 0-success roll is just no progress. At 0 Essence the spirit discorporates and can't be bound.");
+  if(k.unw && st.outcome==="bound") notes.push("Bound. An unwilling spirit leaves the Fetish with a flaw: give it one.");
+  if(k.unw && st.outcome==="grudge") notes.push("The spirit botched: it submits, but holds a grudge. Give the Fetish a flaw.");
+  if(!k.isF && invTh.extra) notes.push(`Difficulty passes 9, so it stays at 9 and needs ${invTh.extra} extra success${invTh.extra>1?"es":""}.`);
+  const warn = [];
+  if(k.highest > +c.arete) warn.push(`The maker needs Arete ${k.highest} or more: Spheres can't go higher than Arete.`);
+  if(typeof k.wArete==="number" && k.t.arete!=="maker" && +c.arete < k.wArete) warn.push(`The maker's Arete must be at least the Wonder's Arete (${k.wArete}).`);
+  if(k.t.minArete && +c.arete < k.t.minArete) warn.push(`A ${c.type} needs a maker with Arete ${k.t.minArete} or more.`);
+  if(+c.sphere > k.dots && ["Artifact","Invention","Talisman","Device","Relic"].includes(c.type)) warn.push(`Dots should equal the highest Effect Sphere (${c.sphere}).`);
+  if(k.unw && st.outcome==="free") warn.push("The spirit wins: it's free, angry (+1 Rage for the rest of the scene), and it remembers.");
+  if(k.unw && st.outcome==="run") warn.push("The mage botched the binding. Run.");
+  $("notes").innerHTML = notes.map(n=>`<div class="note">${esc(n)}</div>`).join("") + warn.map(n=>`<div class="note bad">${esc(n)}</div>`).join("");
+
+  const steps = [
+    ["1. Foundation", st.f, fNeed, true],
+    ["2. Energy", st.e, eNeed, k.t.energy, k.t.energy ? `${Math.min(st.e*2,k.qNeed)} of ${k.qNeed} Quintessence` : "Not needed for this type"],
+    ...(k.unw ? [["3. Binding: mage", st.bm, k.mNeed, true], ["Spirit's resistance", st.bs, k.sNeed, true]]
+      : k.isF ? [["3. Binding", c.pact?1:0, 1, true, c.pact ? "Pact sealed" : "Pact through Bargaining"]]
+      : [["3. Investment", st.inv, iNeed, true]])
+  ];
+  $("steps").innerHTML = steps.map(([n,have,need,on,sub])=>{
+    if(!on) return `<div class="step"><span class="name">${n}</span><span class="empty">${esc(sub)}</span></div>`;
+    const pct = need ? Math.min(100, 100*have/need) : 100, done = have>=need;
+    return `<div class="step"><span class="name">${n}${sub?` <span class="empty">· ${esc(sub)}</span>`:""}</span>
+      <span class="count">${have} / ${need}</span>
+      <div class="meter${done?" done":""}" role="progressbar" aria-label="${n}" aria-valuemin="0" aria-valuemax="${need}" aria-valuenow="${have}"><i style="width:${pct}%"></i></div></div>`;
+  }).join("");
+
+  const bindDone = k.unw ? (st.outcome==="bound" || st.outcome==="grudge") : k.isF ? !!c.pact : st.inv>=iNeed;
+  const complete = st.f>=fNeed && (!k.t.energy || st.e>=eNeed) && bindDone && !st.disaster;
+  const outOfRolls = !complete && !st.disaster && st.outcome!=="free" && st.used>=k.limit && k.limit>0;
+  const chip = $("statusChip");
+  if(st.disaster){ chip.className="chip bad"; chip.textContent="Disaster"; }
+  else if(st.outcome==="free"){ chip.className="chip bad"; chip.textContent="Spirit broke free"; }
+  else if(complete){ chip.className="chip good"; chip.textContent="Finished"; }
+  else if(outOfRolls){ chip.className="chip bad"; chip.textContent="Out of rolls"; }
+  else { chip.className="chip warn"; chip.textContent="In progress"; }
+
+  const nextStep = st.f<fNeed ? "foundation" : (k.t.energy && st.e<eNeed ? "energy" : k.unw ? "binding" : k.isF ? "" : "investment");
+  const contestStep = $("r_step").value==="spirit" && nextStep==="binding" ? "spirit" : nextStep;
+  if(!st.disaster && !complete && st.outcome!=="free" && nextStep){
+    $("r_step").value = contestStep;
+    if(nextStep==="binding") $("nextDiff").textContent = `Next: mage at ${k.mTh.diff}, spirit at ${k.sTh.diff}`;
+    else if(nextStep==="foundation") $("nextDiff").textContent = `Next roll: foundation at ${st.fd.diff}${st.fd.extra?` (+${st.fd.extra} successes)`:""}`;
+    else { const th = thresh((nextStep==="energy"?k.baseRaw:k.invRaw)+st.penalty); $("nextDiff").textContent = `Next roll: ${nextStep} at ${th.diff}${th.extra?` (+${th.extra} successes)`:""}`; }
+  } else $("nextDiff").textContent = "";
+
+  const STEPNAME = {foundation:"Foundation", energy:"Energy", investment:"Investment", binding:"Binding (mage)", spirit:"Binding (spirit)"};
+  $("log").innerHTML = st.rows.length ? st.rows.map(({i,r,diffShown,late})=>{
+    const orig = c.rolls[i];
+    const contest = r.step==="binding" || r.step==="spirit";
+    const extras = contest ? (late ? "after the contest ended" : "") : [orig.q?`Q${orig.q}`:"", orig.w?"WP":""].filter(Boolean).join(", ");
+    const res = (r.b ? (c.saved===i ? `<span class="chip warn">Botch, saved</span>` : `<span class="chip bad">Botch</span>`) : (+r.s===0 && r.step!=="foundation" && !contest ? `0 <span class="empty">(+1 diff)</span>` : r.s)) + (extras?` <span class="empty">${extras}</span>`:"");
+    return `<tr><td class="num">${i+1}</td><td>${STEPNAME[r.step]||r.step}</td><td class="num">${diffShown}</td><td class="num">${res}</td><td><button data-del="${i}" aria-label="Remove roll ${i+1}">Remove</button></td></tr>`;
+  }).join("") : `<tr><td colspan="5" class="empty">No rolls yet. Log the first foundation roll above.</td></tr>`;
+
+  // Botch handling
+  const firstBotch = c.rolls.findIndex(r=>r.b && ["energy","investment"].includes(r.step));
+  $("botchBox").innerHTML = (firstBotch>=0 && c.saved==null && st.botches===1) ?
+    `<div class="note bad">Roll ${firstBotch+1} botched. Save it by spending one turn, one temporary Willpower and one success already rolled, then carry on at +1 difficulty. <button id="saveBotch">Save the working</button></div>` : "";
+  const sb = $("saveBotch"); if(sb) sb.onclick = ()=>{ c.saved = firstBotch; save(); render(false); };
+
+  const px = paradoxFor(c,k,st);
+  const tally = [
+    ["Rolls used (energy + investment)", `${st.used} of ${k.limit}`],
+    ["Difficulty penalty from 0-success rolls", `+${st.penalty}`],
+    ["Ritual Paradox at risk", `${Math.max(0,st.used-1)}`],
+    ["Personal Quintessence spent", k.pq ? st.pqSpent : "None"],
+    ["Quintessence spent lowering difficulty", st.qSpent],
+    ["Willpower spent on successes", st.wpSpent],
+    ["Permanent Willpower to invest", k.wpCost],
+    ["Paradox", px.text]
+  ];
+  $("tally").innerHTML = tally.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("");
+  syncRollExtras();
+}
+
+$("log").addEventListener("click", ev=>{
+  const b = ev.target.closest("button[data-del]"); if(!b) return;
+  const c = card(), i = +b.dataset.del;
+  c.rolls.splice(i,1);
+  if(c.saved===i) c.saved=null; else if(c.saved!=null && c.saved>i) c.saved--;
+  save(); render(false);
+});
+$("addRoll").onclick = ()=>{
+  const c = card();
+  const step = $("r_step").value;
+  const contest = step==="binding" || step==="spirit";
+  c.rolls.push({step, s:Math.max(0,+$("r_succ").value||0), b:$("r_botch").checked, q: (step==="foundation"||contest) ? 0 : +$("r_q").value, w: contest ? false : $("r_wp").checked});
+  $("r_succ").value = 0; $("r_botch").checked = false; $("r_q").value = "0"; $("r_wp").checked = false;
+  save(); render(false);
+};
+function syncRollExtras(){
+  const contest = ["binding","spirit"].includes($("r_step").value);
+  $("r_q").disabled = $("r_wp").disabled = contest;
+  if(contest){ $("r_q").value = "0"; $("r_wp").checked = false; }
+}
+$("r_step").addEventListener("change", syncRollExtras);
+$("cardPick").onchange =e=>{ state.current = e.target.value; save(); render(); };
+$("newCard").onclick = ()=>{ const c = blankCard(); state.cards.push(c); state.current=c.id; save(); render(); $("f_name").focus(); };
+function resetDel(){
+  $("delWrap").innerHTML = `<button id="delCard" class="danger">Delete card</button>`;
+  $("delCard").onclick = ()=>{
+    $("delWrap").innerHTML = `<span class="confirm">Delete "${esc(card().name)}"? <button id="delYes" class="danger">Delete</button><button id="delNo">Keep</button></span>`;
+    $("delNo").onclick = resetDel;
+    $("delYes").onclick = ()=>{
+      state.cards = state.cards.filter(x=>x.id!==state.current);
+      if(!state.cards.length) state.cards=[blankCard()];
+      state.current = state.cards[0].id; save(); resetDel(); render();
+    };
+  };
+}
+resetDel();
+
+// Save codes: one card as text, so it can move between devices or be posted in Discord.
+function toCode(c){ const o = Object.assign({}, c); delete o.id; return "WCC1:" + btoa(unescape(encodeURIComponent(JSON.stringify(o)))); }
+function fromCode(txt){
+  const m = String(txt).replace(/\s+/g,"").match(/WCC1:([A-Za-z0-9+\/=]+)/);
+  if(!m) throw new Error("That doesn't look like a save code. It should start with WCC1:");
+  let o; try{ o = JSON.parse(decodeURIComponent(escape(atob(m[1])))); }catch(e){ throw new Error("The code is incomplete or damaged. Copy the whole code and try again."); }
+  if(!o || typeof o!=="object" || !TYPES[o.type]) throw new Error("The code is incomplete or damaged. Copy the whole code and try again.");
+  const c = Object.assign(blankCard(), o, {id:"c"+Date.now()});
+  if(!Array.isArray(c.rolls)) c.rolls = [];
+  return c;
+}
+function flash(text){ const msg=$("copyMsg"); msg.textContent=text; setTimeout(()=>{ if(msg.textContent===text) msg.textContent=""; }, 2500); }
+$("copyCode").onclick = ()=>{
+  const code = toCode(card());
+  const p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(code) : Promise.reject();
+  p.then(()=>flash("Save code copied")).catch(()=>{
+    const msg=$("copyMsg"); msg.innerHTML=""; const ta=document.createElement("textarea"); ta.value=code; ta.rows=3; msg.appendChild(ta); ta.select();
+  });
+};
+$("loadCode").onclick = ()=>{ const pn=$("loadPanel"); pn.hidden=!pn.hidden; if(!pn.hidden){ $("codeIn").value=""; $("codeMsg").textContent=""; $("codeIn").focus(); } };
+$("codeCancel").onclick = ()=>{ $("loadPanel").hidden=true; };
+$("codeGo").onclick = ()=>{
+  try{
+    const c = fromCode($("codeIn").value);
+    state.cards.push(c); state.current=c.id; save(); render();
+    $("loadPanel").hidden=true; flash(`Loaded "${c.name}"`);
+  }catch(e){ $("codeMsg").textContent = e.message; }
+};
+
+$("copyCard").onclick = ()=>{
+  const c = card(), k = calc(c), st = run(c,k);
+  const fNeed = foundNeed(c, k.t);
+  const invTh = thresh(k.invRaw), baseTh = thresh(k.baseRaw);
+  const lines = [
+    `${c.name} (${c.type} ${"•".repeat(k.dots)})`,
+    `Effect: ${c.effect||"—"}`,
+    `Arete ${k.wArete}, holds ${k.qHeld||"no"} Quintessence, ${k.cost} pts if bought`,
+    `Foundation: ${st.f}/${fNeed} at difficulty ${st.fd.diff}`,
+    k.t.energy ? `Energy: ${st.e}/${k.eNeed+baseTh.extra} successes (${Math.min(st.e*2,k.qNeed)}/${k.qNeed} Quintessence)` : `Energy: not needed`,
+    k.unw ? `Binding (Contest of Wills): mage ${st.bm}/${k.mNeed} at ${k.mTh.diff}, spirit ${st.bs}/${k.sNeed} at ${k.sTh.diff}${st.outcome?` (${({bound:"bound",grudge:"bound, holds a grudge",free:"spirit broke free, +1 Rage",run:"mage botched"})[st.outcome]})`:""}`
+      : k.isF ? `Binding: Pact ${c.pact?"sealed":"not yet sealed"}`
+      : `Investment: ${st.inv}/${k.iNeedBase+invTh.extra} at difficulty ${invTh.diff}`,
+    `Rolls used: ${st.used}/${k.limit}, penalty +${st.penalty}, ritual Paradox at risk ${Math.max(0,st.used-1)}`,
+    `Paradox: ${paradoxFor(c,k,st).text}`
+  ];
+  const text = lines.join("\n");
+  const msg = $("copyMsg");
+  const p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(text) : Promise.reject();
+  p.then(()=>{ msg.textContent="Copied"; }).catch(()=>{
+    msg.innerHTML = ""; const ta=document.createElement("textarea"); ta.value=text; ta.rows=8; msg.appendChild(ta); ta.select();
+  });
+  setTimeout(()=>{ if(msg.textContent==="Copied") msg.textContent=""; }, 2500);
+};
+
+render();
+</script>
+
+<style>.nmt-home{display:none;position:fixed;z-index:9999;right:12px;bottom:12px;padding:8px 14px;border-radius:999px;background:#1d1b24;color:#fff;font:600 14px/1 system-ui,sans-serif;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.in-discord .nmt-home{display:block}</style><a class="nmt-home" href="../">&#8962; All tools</a>
+</body>
+</html>

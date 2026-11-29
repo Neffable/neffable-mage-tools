@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Neffable Mage Tools</title>
+<meta name="description" content="Table aids for Mage: The Ascension from The Neffable Guide to Magick.">
+<meta name="theme-color" content="#7b3d86">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Neffable Mage Tools">
+<meta property="og:title" content="Neffable Mage Tools">
+<meta property="og:description" content="Table aids for Mage: The Ascension from The Neffable Guide to Magick.">
+<meta property="og:url" content="https://neffable.github.io/neffable-mage-tools/">
+<meta property="og:image" content="https://neffable.github.io/neffable-mage-tools/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<script>
+/* Discord Activity support. Outside Discord this does nothing.
+   Discord opens Activities with frame_id in the address; it is carried along on links between tools. */
+(function(){
+  var CLIENT_ID = "1576439111961542676";
+  var q = new URLSearchParams(location.search);
+  if (!q.has("frame_id")) return;
+  document.documentElement.classList.add("in-discord");
+  document.addEventListener("click", function(e){
+    var a = e.target.closest && e.target.closest("a[href]");
+    if (!a || a.getAttribute("href").charAt(0) === "#") return;
+    var u = new URL(a.href, location.href);
+    if (u.origin !== location.origin) return;
+    if (!u.searchParams.has("frame_id")) { q.forEach(function(v,k){ u.searchParams.set(k,v); }); a.href = u.toString(); }
+  }, true);
+  var s = document.createElement("script");
+  s.src = "discord-sdk.js";
+  s.onload = function(){
+    try { var sdk = new window.DiscordSDK(CLIENT_ID); sdk.ready().then(function(){ window.discordSdk = sdk; }).catch(function(e){ console.warn("Discord handshake failed", e); }); }
+    catch(e) { console.warn("Discord SDK error", e); }
+  };
+  document.head.appendChild(s);
+})();
+</script>
+<style>
+@font-face{font-family:"Spectral";font-weight:700;font-display:swap;src:url(fonts/spectral-normal-700.woff2) format("woff2")}
+:root{--bg:#eceef1;--surface:#fbfbfc;--ink:#1d1b24;--muted:#5d5a6b;--line:#d8d6df;--accent:#7b3d86}
+@media (prefers-color-scheme:dark){:root{--bg:#131218;--surface:#1c1b23;--ink:#e8e6ee;--muted:#a19dae;--line:#302e3a;--accent:#cf97d9;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;padding:40px 16px 56px}
+main{max-width:860px;margin:0 auto}
+.eyebrow{font-weight:600;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0}
+h1{font-family:"Spectral",Georgia,serif;font-size:2.4rem;line-height:1.1;margin:6px 0 8px}
+.lede{color:var(--muted);margin:0 0 28px}
+nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{display:flex;flex-direction:column;gap:6px;padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
+.card:hover,.card:focus-visible{border-color:var(--accent);transform:translateY(-2px)}
+.card .n{font:600 .8rem ui-monospace,Consolas,monospace;color:var(--accent)}
+.card h2{font-family:"Spectral",Georgia,serif;font-size:1.3rem;margin:0}
+.card p{margin:0;color:var(--muted);font-size:.95rem}
+
+</style>
+</head>
+<body>
+<main>
+<p class="eyebrow">The Neffable Guide to Magick</p>
+<h1>Neffable Mage Tools</h1>
+<p class="lede">Pick a tool. Anything you enter is saved on your own device.</p>
+<nav>
+<a class="card" href="spirits/"><span class="n">01</span><h2>Summon, Bargain, Bind</h2><p>Step-by-step walkthrough for summoning, bargaining with and binding spirits, with Contest of Wills and binding trackers.</p></a>
+<a class="card" href="wonders/"><span class="n">02</span><h2>Wonder Crafting Card</h2><p>Work out the cost, roll and Paradox of crafting a Wonder, step by step.</p></a>
+<a class="card" href="guide/"><span class="n">03</span><h2>The Neffable Guide to Magick</h2><p>The storyteller's rules guide to magick: casting, Spheres, Paradox, Wonders, spirits and wards.</p></a>
+</nav>
+</main>
+</body>
+</html>

@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Summon, Bargain, Bind</title>
+<meta name="description" content="Step-by-step walkthrough for summoning, bargaining with and binding spirits, with Contest of Wills and binding trackers.">
+<meta name="theme-color" content="#7b3d86">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Neffable Mage Tools">
+<meta property="og:title" content="Summon, Bargain, Bind">
+<meta property="og:description" content="Step-by-step walkthrough for summoning, bargaining with and binding spirits, with Contest of Wills and binding trackers.">
+<meta property="og:url" content="https://neffable.github.io/neffable-mage-tools/spirits/">
+<meta property="og:image" content="https://neffable.github.io/neffable-mage-tools/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon.png">
+<script>
+/* Discord Activity support. Outside Discord this does nothing.
+   Discord opens Activities with frame_id in the address; it is carried along on links between tools. */
+(function(){
+  var CLIENT_ID = "1576439111961542676";
+  var q = new URLSearchParams(location.search);
+  if (!q.has("frame_id")) return;
+  document.documentElement.classList.add("in-discord");
+  document.addEventListener("click", function(e){
+    var a = e.target.closest && e.target.closest("a[href]");
+    if (!a || a.getAttribute("href").charAt(0) === "#") return;
+    var u = new URL(a.href, location.href);
+    if (u.origin !== location.origin) return;
+    if (!u.searchParams.has("frame_id")) { q.forEach(function(v,k){ u.searchParams.set(k,v); }); a.href = u.toString(); }
+  }, true);
+  var s = document.createElement("script");
+  s.src = "../discord-sdk.js";
+  s.onload = function(){
+    try { var sdk = new window.DiscordSDK(CLIENT_ID); sdk.ready().then(function(){ window.discordSdk = sdk; }).catch(function(e){ console.warn("Discord handshake failed", e); }); }
+    catch(e) { console.warn("Discord SDK error", e); }
+  };
+  document.head.appendChild(s);
+})();
+</script>
+<style>
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/jetbrains-mono-normal-500.woff2) format("woff2")}
+@font-face{font-family:"Source Sans 3";font-style:normal;font-weight:400 700;font-display:swap;src:url(../fonts/source-sans-3-normal-400-600-700.woff2) format("woff2")}
+@font-face{font-family:"Spectral";font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/spectral-normal-500.woff2) format("woff2")}
+@font-face{font-family:"Spectral";font-style:normal;font-weight:700;font-display:swap;src:url(../fonts/spectral-normal-700.woff2) format("woff2")}
+
+/* Layout: a single column ritual sheet. A summoning circle in the header fills one segment per finished step; each step is a card with what happens, the roll, and what goes wrong. Two contest trackers do the arithmetic. */
+:root{
+  --bg:#eceef1; --surface:#fbfbfc; --ink:#1d1b24; --muted:#5d5a6b; --line:#d8d6df;
+  --mage:#2c6a66; --mage-soft:#dcebe9; --spirit:#7b3d86; --spirit-soft:#efe1f1;
+  --chalk:#9a6a1c; --chalk-soft:#f4ead6;
+  --good:#2f7a4c; --warn:#a35d10; --bad:#b0322f; --chip-good:#dcefe3; --chip-warn:#f8e6cf; --chip-bad:#f6dcdb;
+  --display:"Spectral", Georgia, "Times New Roman", serif;
+  --body:"Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#131218; --surface:#1c1b23; --ink:#e8e6ee; --muted:#a19dae; --line:#302e3a;
+  --mage:#6cc3bb; --mage-soft:#1c3533; --spirit:#cf97d9; --spirit-soft:#352339;
+  --chalk:#e3b765; --chalk-soft:#382e1c;
+  --good:#6fca93; --warn:#f0a95a; --bad:#f08a86; --chip-good:#1f3a2a; --chip-warn:#3d2c17; --chip-bad:#432221; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#131218; --surface:#1c1b23; --ink:#e8e6ee; --muted:#a19dae; --line:#302e3a;
+  --mage:#6cc3bb; --mage-soft:#1c3533; --spirit:#cf97d9; --spirit-soft:#352339;
+  --chalk:#e3b765; --chalk-soft:#382e1c;
+  --good:#6fca93; --warn:#f0a95a; --bad:#f08a86; --chip-good:#1f3a2a; --chip-warn:#3d2c17; --chip-bad:#432221; color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 56px}
+.wrap{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;font-weight:700}
+h1{font-size:2.1rem;line-height:1.15;letter-spacing:-.01em}
+h2{font-size:1.4rem;line-height:1.25}
+h3{font-size:1.05rem}
+p{margin:0}
+ul,ol{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:4px}
+b,strong{font-weight:700}
+.lede{color:var(--muted);max-width:62ch}
+.eyebrow{font:600 .74rem var(--body);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+
+header.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center}
+@media (max-width:560px){header.top{grid-template-columns:minmax(0,1fr)} #circle{justify-self:start;width:96px;height:96px}}
+#circle{width:150px;height:150px}
+#circle .seg{fill:none;stroke:var(--line);stroke-width:9;transition:stroke .4s}
+#circle .seg.on{stroke:var(--chalk)}
+#circle .ring{fill:none;stroke:var(--muted);stroke-width:1}
+#circle .glyph{fill:none;stroke:var(--chalk);stroke-width:1.4;opacity:.25;transition:opacity .6s}
+#circle.full .glyph{opacity:1}
+#circle text{fill:var(--ink);font:600 13px var(--mono)}
+@media (prefers-reduced-motion:reduce){#circle .seg,#circle .glyph{transition:none}}
+
+nav.route{display:flex;flex-wrap:wrap;gap:6px}
+nav.route a{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink);font:600 .84rem var(--body);
+  border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:5px 11px}
+nav.route a:hover{border-color:var(--chalk)}
+nav.route a i{font:500 .72rem var(--mono);font-style:normal;color:var(--muted)}
+nav.route a.done{background:var(--chalk-soft);border-color:var(--chalk)}
+nav.route a.done i{color:var(--chalk)}
+nav.route a.branch{border-style:dashed}
+
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:600 .88rem var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--chalk)}
+button.primary{background:var(--chalk);border-color:var(--chalk);color:var(--surface)}
+button.mage{color:var(--mage);border-color:var(--mage)}
+button.spirit{color:var(--spirit);border-color:var(--spirit)}
+button.quiet{border-color:transparent;background:transparent;color:var(--muted);padding:4px 8px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--chalk);outline-offset:2px}
+input,select{font:15px var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 8px;width:100%;min-width:0}
+input[type=checkbox]{width:auto;accent-color:var(--chalk)}
+label{display:flex;flex-direction:column;gap:3px;font-size:.82rem;color:var(--muted);font-weight:600}
+label.check{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-weight:400;font-size:.92rem}
+
+section.step{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0;scroll-margin-top:16px}
+section.step.isdone{border-color:var(--chalk)}
+section.branch{border-style:dashed}
+.stephead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}
+.badge{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--chalk);display:grid;place-items:center;font:500 1rem var(--mono);color:var(--chalk)}
+section.isdone .badge{background:var(--chalk);color:var(--surface)}
+.donebox{font-size:.85rem}
+@media (max-width:520px){.stephead{grid-template-columns:auto minmax(0,1fr)} .donebox{grid-column:1/-1}}
+.prose{display:flex;flex-direction:column;gap:10px;max-width:68ch}
+.box{border-radius:9px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:.95rem}
+.box .eyebrow{color:inherit;opacity:.85}
+.roll{background:var(--mage-soft)}
+.roll .eyebrow{color:var(--mage)}
+.wrong{background:var(--chip-bad)}
+.wrong .eyebrow{color:var(--bad)}
+.tip{background:var(--chalk-soft)}
+.tip .eyebrow{color:var(--chalk)}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:640px){.duo{grid-template-columns:minmax(0,1fr)}}
+
+.tablewrap{overflow-x:auto;min-width:0}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700}
+td.num,th.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* trackers */
+.tracker{border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px;background:var(--bg)}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px 12px}
+.fields .full{grid-column:1/-1}
+.sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:520px){.sides{grid-template-columns:minmax(0,1fr)}}
+.side{border-radius:9px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:var(--surface);border:1px solid var(--line)}
+.side.m{border-top:3px solid var(--mage)} .side.s{border-top:3px solid var(--spirit)}
+.side .who{font:700 .95rem var(--display)}
+.side.m .who{color:var(--mage)} .side.s .who{color:var(--spirit)}
+.side .line{display:flex;justify-content:space-between;gap:8px;font-size:.88rem}
+.side .line b{font:500 .95rem var(--mono);font-variant-numeric:tabular-nums}
+.meter{height:9px;background:var(--bg);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;transition:width .25s}
+.side.m .meter i{background:var(--mage)} .side.s .meter i{background:var(--spirit)}
+@media (prefers-reduced-motion:reduce){.meter i{transition:none}}
+.addround{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:8px;align-items:end}
+@media (max-width:620px){.addround{grid-template-columns:repeat(2,minmax(0,1fr))} .addround button{grid-column:1/-1}}
+.addround.solo{grid-template-columns:repeat(2,minmax(0,1fr)) auto}
+@media (max-width:620px){.addround.solo{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.verdict{border-radius:9px;padding:10px 12px;font-size:.95rem;background:var(--surface);border:1px solid var(--line)}
+.verdict.good{background:var(--chip-good);border-color:transparent;color:var(--good)}
+.verdict.warn{background:var(--chip-warn);border-color:transparent;color:var(--warn)}
+.verdict.bad{background:var(--chip-bad);border-color:transparent;color:var(--bad)}
+.verdict b{color:inherit}
+.notes{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--muted)}
+.log td button{padding:2px 8px;font-size:.78rem}
+.empty{color:var(--muted);font-size:.88rem}
+.footer{color:var(--muted);font-size:.84rem;max-width:72ch}
+#copyMsg{font-size:.85rem;color:var(--muted)}
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header class="top">
+    <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+      <span class="eyebrow">The Neffable Guide to Magick · Storyteller's walkthrough</span>
+      <h1>Summon, Bargain, Bind</h1>
+      <p class="lede">Calling something across the Gauntlet is the easy part. Keeping it polite once it's here is the hard part. This page walks you through the whole process in the order it happens at the table, from the wards to the Pact, with trackers for the Contest of Wills and for binding. Tick each step as you go and the circle closes.</p>
+    </div>
+    <svg id="circle" viewBox="0 0 160 160" role="img" aria-label="Summoning circle: steps completed"></svg>
+  </header>
+
+  <nav class="route" id="route" aria-label="Steps"></nav>
+
+  <div class="tools">
+    <button id="copySum" class="primary">Copy summary</button>
+    <button id="resetAll">Start a new summoning</button>
+    <span id="resetConfirm" hidden><button id="resetYes" class="spirit">Yes, clear everything</button> <button id="resetNo" class="quiet">Keep it</button></span>
+    <span id="copyMsg" role="status"></span>
+  </div>
+  <p class="empty" id="exampleNote" hidden>The trackers start with example rolls (Nix bargaining with an astral servitor, and wracking a salt-wind spirit). Start a new summoning to clear them, or remove any roll you don't want.</p>
+
+  <!-- 0 -->
+  <section class="step" id="before" data-step="0">
+    <div class="stephead"><span class="badge">0</span><div><span class="eyebrow">Before anyone lights a candle</span><h2>Can they do this?</h2></div><label class="check donebox"><input type="checkbox" data-done="0"> Done</label></div>
+    <div class="prose">
+      <p>Nobody with a lick of self-preservation summons something on a whim. The guideline: a summoner should have <b>at least 2 dots in three</b> of the Abilities below, plus <b>three</b> of the specialties. It isn't a hard requirement. Every later step leans on these skills, though, so a mage without them probably won't survive the night. Let them try, and let the spirit notice.</p>
+    </div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Ability</th><th>Useful specialties</th></tr></thead>
+      <tbody>
+        <tr><td><b>Cosmology</b></td><td>Otherworldly Etiquette, Courts, Threat-Factors</td></tr>
+        <tr><td><b>Esoterica</b></td><td>Umbrood Protocols, Umbral Hierarchies, Enochian, Demonology, Goetia, Voodoo, High Ritual, Ritual Names</td></tr>
+        <tr><td><b>Intimidation</b></td><td>Brutal Threats, Cold Stare, Topping From Below</td></tr>
+        <tr><td><b>Leadership</b></td><td>Regal, Harsh, Soft-Voiced Command</td></tr>
+        <tr><td><b>Lore: Spirits</b></td><td>Totems, Loa, Demons, Angels, Ghosts, Bargaining, Honorifics, Offerings, Protections</td></tr>
+        <tr><td><b>Science</b></td><td>Extra-Dimensional Entities, Hypermathematics, Paraphysics</td></tr>
+        <tr><td><b>Subterfuge</b></td><td>Con Games, Sensing Deceptions, Spotting Weakness</td></tr>
+      </tbody></table></div>
+    <div class="duo">
+      <div class="box roll"><span class="eyebrow">Which Spheres</span>
+        <ul>
+          <li><b>A spirit across the Gauntlet:</b> Spirit 4.</li>
+          <li><b>A ghost:</b> Spirit 4, plus a Fetter from its life.</li>
+          <li><b>A major entity</b> (demon, angel, Bygone): Spirit 4 for the gateway, plus an enchanted item and/or its True Name.</li>
+          <li><b>An earthly creature:</b> Correspondence 4 (Correspondence 2 for housecat-sized or smaller).</li>
+        </ul>
+      </div>
+      <div class="box tip"><span class="eyebrow">Calling isn't summoning</span>
+        <p>Spirit 2 lets the mage shout across the Gauntlet and get attention. Lesser spirits often turn up, but on their own terms and on their own side. Pulling one across and holding it takes Spirit 4.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 1 -->
+  <section class="step" id="prepare" data-step="1">
+    <div class="stephead"><span class="badge">1</span><div><span class="eyebrow">Fasting, calibrating, warding</span><h2>Preparation</h2></div><label class="check donebox"><input type="checkbox" data-done="1"> Done</label></div>
+    <div class="prose">
+      <p>A mystic fasts, meditates, bathes and prays. A technomancer calibrates instruments, secures the site and readies countermeasures in case the "alien" gets frisky. Either way, <b>the mage sets up at least one ward first</b>. Summoning without one is smearing meat on yourself and jumping into a tiger cage.</p>
+    </div>
+    <div class="duo">
+      <div class="box roll"><span class="eyebrow">The basic ward: a minor ward against spirits</span>
+        <ul>
+          <li><b>Spheres:</b> Correspondence 2 / Prime 2 / Spirit 2. Coincidental.</li>
+          <li><b>Cost:</b> 1 Quintessence, +1 per objective (spirits are one objective).</li>
+          <li><b>Successes:</b> from the ward duration chart, +1 per objective. A scene is 2, so a scene-long ward against spirits needs 3.</li>
+          <li><b>Effect:</b> each success subtracts one success from anything the spirit does to affect the mage. It doesn't block or harm the spirit.</li>
+        </ul>
+      </div>
+      <div class="box roll"><span class="eyebrow">The serious ward: a Ban</span>
+        <ul>
+          <li><b>Spheres:</b> Correspondence 4 / Spirit 4, often with Prime 2 or 4 to power it. Vulgar outside a Sanctum.</li>
+          <li><b>Successes:</b> at least 5. One particular spirit needs its True Name or something tied to it.</li>
+          <li><b>Effect:</b> the spirit can't touch the mage or use its powers on them directly. It can still get someone else to do it.</li>
+          <li><b>Holds until</b> the mage botches a Contest of Wills.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Ward successes</th><th class="num">1</th><th class="num">2</th><th class="num">3</th><th class="num">4</th><th class="num">5</th><th class="num">10</th></tr></thead>
+      <tbody><tr><td>Lasts</td><td>One turn</td><td>One scene</td><td>One day</td><td>One story</td><td>Six months</td><td>Permanent</td></tr></tbody>
+    </table></div>
+    <div class="box wrong"><span class="eyebrow">No preparation?</span>
+      <p>Pile on difficulty and horrible consequences. At best the mage gets the cosmic equivalent of a busy signal. In the Contest of Wills, hasty preparation is +2 to the mage's difficulty.</p>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="step" id="space" data-step="2">
+    <div class="stephead"><span class="badge">2</span><div><span class="eyebrow">Circles, shrines, containment grids</span><h2>Setting the space</h2></div><label class="check donebox"><input type="checkbox" data-done="2"> Done</label></div>
+    <div class="prose">
+      <p>The mage lays out the space: a permanent shrine or lab, or somewhere made sacred for the night. It includes the protections: wards, sigils, allies, and a prison in case things get out of hand.</p>
+    </div>
+    <div class="duo">
+      <div class="box roll"><span class="eyebrow">The roll</span>
+        <p>Usually a Mental Attribute + the Ability that fits the practice, like Intelligence + Esoterica or Intelligence + Science. <b>Roll it in secret</b>, so the player doesn't know how well the circle is really laid.</p>
+      </div>
+      <div class="box wrong"><span class="eyebrow">Failed or botched</span>
+        <p>Nothing happens yet. Write it down. Forget to seal the pentacle and they'll find out at the worst possible moment, like when the spirit decides it's done talking.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="step" id="offerings" data-step="3">
+    <div class="stephead"><span class="badge">3</span><div><span class="eyebrow">Something for its trouble</span><h2>Offerings</h2></div><label class="check donebox"><input type="checkbox" data-done="3"> Done</label></div>
+    <div class="prose">
+      <p>The offering pays the spirit for its time and shows respect. It must be something the spirit values: food, drink, tobacco, Tass, blood, live animals, precious things, or odd items that mean nothing to mortals and everything to spirits. Technomancers often skip this. The spirit may notice. ("Nothing for me? Humans have forgotten their manners of late.")</p>
+    </div>
+    <div class="duo">
+      <div class="box roll"><span class="eyebrow">What it buys in the Contest of Wills</span>
+        <ul>
+          <li><b>Minor sacrifice:</b> −1 to the mage's difficulty.</li>
+          <li><b>Significant sacrifice:</b> −2 to the mage's difficulty.</li>
+        </ul>
+      </div>
+      <div class="box roll"><span class="eyebrow">Offerings of emotion</span>
+        <ul>
+          <li>Some spirits (ghosts, djinn) want a taste of human feeling. The mage pays <b>Quintessence from their own supply</b> through a strong shared emotion: a fight, a terrifying night out, a nighttime baseball game.</li>
+          <li>Each point gives the spirit <b>1 Essence</b> (a ghost gets 1 Pathos).</li>
+          <li>A Resonance of 3+ that suits the spirit makes the offer tempting. One that clashes makes it less so.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="box tip"><span class="eyebrow">A word of warning</span>
+      <p>A mage who shares their emotions carelessly is handing a spirit a taste it will want again. Sleepers can strike this kind of deal too, which is how a lot of hauntings start.</p>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="step" id="summon" data-step="4">
+    <div class="stephead"><span class="badge">4</span><div><span class="eyebrow">Spirit 4 across the Gauntlet</span><h2>The summoning roll</h2></div><label class="check donebox"><input type="checkbox" data-done="4"> Done</label></div>
+    <div class="prose">
+      <p>Now the Arete roll. Big summonings need a prepared area and a lot of protocol, so they're almost always rituals: extended rolls, one after another, until the successes are in.</p>
+    </div>
+    <div class="duo">
+      <div class="box roll"><span class="eyebrow">The roll</span>
+        <ul>
+          <li><b>Difficulty:</b> the local Gauntlet rating. It replaces the base difficulty completely.</li>
+          <li><b>Most rolls allowed:</b> permanent Willpower + Arete.</li>
+          <li><b>A roll with 0 successes</b> adds +1 to every later roll, cumulative. Past 9, each point becomes an extra success needed.</li>
+          <li><b>A botch</b> collapses the ritual.</li>
+          <li><b>Paradox:</b> almost always vulgar, scored once at the end. Minor spirits or "when the stars are right" can be your exception.</li>
+        </ul>
+      </div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Summoning</th><th class="num">Successes</th></tr></thead>
+        <tbody>
+          <tr><td>A nature spirit in its home element</td><td class="num">Low</td></tr>
+          <tr><td>An earthly being (by size and distance)</td><td class="num">2–10</td></tr>
+          <tr><td>A major entity from its home Realm</td><td class="num">10–15+</td></tr>
+          <tr><td>A powerful entity from a distant plane</td><td class="num">15+</td></tr>
+        </tbody></table></div>
+    </div>
+
+    <div class="tracker" id="sumTracker">
+      <span class="eyebrow">Summoning tracker</span>
+      <div class="fields">
+        <label>Where<select id="s_gaunt">
+          <option value="3">Node (3)</option><option value="5">Deep wilderness (5)</option><option value="6">Rural countryside (6)</option>
+          <option value="7" selected>Most urban areas (7)</option><option value="8">Downtown (8)</option><option value="9">Technocracy lab (9)</option></select></label>
+        <label>Successes needed<input id="s_need" type="number" min="1" max="40" value="5"></label>
+        <label>Mage's Arete<input id="s_arete" type="number" min="1" max="10" value="4"></label>
+        <label>Mage's permanent Willpower<input id="s_wp" type="number" min="1" max="10" value="5"></label>
+        <label class="full">Paradox<select id="s_vulgar">
+          <option value="nowit" selected>Vulgar, no witnesses</option><option value="wit">Vulgar, with witnesses</option><option value="co">Coincidental (your exception)</option></select></label>
+      </div>
+      <div class="sides" style="grid-template-columns:minmax(0,1fr)">
+        <div class="side m"><span class="who">The ritual</span>
+          <div class="line"><span>Next roll</span><b id="s_next"></b></div>
+          <div class="line"><span>Successes</span><b id="s_tot"></b></div>
+          <div class="meter"><i id="s_bar"></i></div>
+          <div class="line"><span>Rolls used</span><b id="s_used"></b></div>
+        </div>
+      </div>
+      <div class="addround solo">
+        <label>Successes this roll<input id="s_in" type="number" min="0" max="20" value="0"></label>
+        <label class="check"><input id="s_botch" type="checkbox"> Botch</label>
+        <button id="s_add" class="mage">Add roll</button>
+      </div>
+      <div class="verdict" id="s_verdict"></div>
+      <div class="tablewrap"><table class="log"><thead><tr><th>#</th><th class="num">Diff</th><th>Result</th><th></th></tr></thead><tbody id="s_log"></tbody></table></div>
+    </div>
+
+    <div class="box tip"><span class="eyebrow">Giving it a body</span>
+      <ul>
+        <li><b>Elementals:</b> provide plenty of the element and summon with Spirit 4. It takes shape on its own.</li>
+        <li><b>Golems:</b> Spirit 4 / Matter 3 / Prime 2. Every two successes give 1 Durability and 1 Structure. Either hits zero and the spirit escapes.</li>
+        <li><b>Build a body</b> with Life 5 / Prime 2, or <b>take one</b> with Mind 5, Spirit 5 or both. That's dark magick and should feel like it.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="step" id="contact" data-step="5">
+    <div class="stephead"><span class="badge">5</span><div><span class="eyebrow">"Who summons me?"</span><h2>Initial contact and protocols</h2></div><label class="check donebox"><input type="checkbox" data-done="5"> Done</label></div>
+    <div class="prose">
+      <p>The spirit asks who summons it, even when it already knows. What it's really asking is <b>do you have the right to do this?</b> The mage had better believe the answer is yes. Play that up, and let a hesitant answer weaken their hand.</p>
+      <p>Then come the protocols: greetings, sacred names, titles recited on both sides. The spirit traditionally opens by <b>revealing a secret about the mage</b>, usually more than they'd like anyone to know, and watches how they react. A first-timer gets an amused spirit keen to test them. A famous magus may get fearful homage.</p>
+    </div>
+    <div class="duo">
+      <div class="box roll"><span class="eyebrow">What it sets up</span>
+        <ul>
+          <li>Knows the protocols (Lore: Spirits, Umbrood Protocols, Ritual Names): no penalty, and respect.</li>
+          <li><b>Doesn't know them:</b> +3 to the mage's difficulty in the Contest of Wills.</li>
+          <li>Inexperienced: +1. Extremely inexperienced: +2.</li>
+          <li>An experienced mage with an established ally: −3.</li>
+        </ul>
+      </div>
+      <div class="box tip"><span class="eyebrow">Fun note</span>
+        <p>Pick the secret before the session. It hits harder when it's something the player wrote in their backstory and forgot about.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="step" id="challenges" data-step="6">
+    <div class="stephead"><span class="badge">6</span><div><span class="eyebrow">Riddles, threats, staring contests</span><h2>Challenges and bluster</h2></div><label class="check donebox"><input type="checkbox" data-done="6"> Done</label></div>
+    <div class="prose">
+      <p>The mage has to impress the spirit. With a friendly one, that's gratitude. With a hostile one, it's a metaphysical shouting match: wordplay, tests of knowledge, insults, temptations, ancient oaths, pyrotechnics. Attacking each other directly is bad form, but the furniture can take a beating. <b>Skip this step</b> if they already know each other, like a totem or an old ally.</p>
+    </div>
+    <div class="box roll"><span class="eyebrow">The rolls</span>
+      <p>Roleplay it out, with a few resisted rolls of a Social Attribute + Esoterica, Etiquette, Intimidation, Leadership or a Knowledge, depending on the challenge.</p>
+    </div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>When a roll goes wrong</th><th>What happens</th></tr></thead>
+      <tbody>
+        <tr><td>The mage gets <b>no successes</b></td><td>The spirit may roll Willpower at difficulty <b>mage's Spirit + 5</b> to end it. Success: it leaves in disgust or attacks. That's what the wards are for.</td></tr>
+        <tr><td>The mage <b>botches</b></td><td>The insulted spirit attacks at once. Only the wards can turn it aside.</td></tr>
+        <tr><td>The spirit <b>fails or botches</b></td><td>It defers to the mage's commands straight away.</td></tr>
+      </tbody></table></div>
+    <div class="tracker">
+      <span class="eyebrow">Quick check: the spirit tries to walk out</span>
+      <div class="fields">
+        <label>Mage's Spirit Sphere<input id="c_sph" type="number" min="1" max="5" value="4"></label>
+      </div>
+      <div class="verdict" id="c_out"></div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="step" id="contest" data-step="7">
+    <div class="stephead"><span class="badge">7</span><div><span class="eyebrow">Who's in charge here</span><h2>The Contest of Wills</h2></div><label class="check donebox"><input type="checkbox" data-done="7"> Done</label></div>
+    <div class="prose">
+      <p>Both sides want something without giving up too much. They haggle, and the Contest decides whose terms win. It's a <b>resisted, extended Willpower roll</b>: both sides roll each turn, and whoever reaches their target first wins.</p>
+    </div>
+    <div class="duo">
+      <div class="box roll"><span class="eyebrow">The mage</span>
+        <p>Rolls Willpower at difficulty = <b>the spirit's permanent Willpower</b>, and needs <b>one success per dot</b> of it.</p>
+      </div>
+      <div class="box roll" style="background:var(--spirit-soft)"><span class="eyebrow" style="color:var(--spirit)">The spirit</span>
+        <p>Rolls Willpower at difficulty = <b>the mage's permanent Willpower</b>, and needs <b>one success per dot</b> of that.</p>
+      </div>
+    </div>
+    <div class="box tip"><span class="eyebrow">Rulings</span>
+      <ul>
+        <li><b>Past 9:</b> roll at 9, and each point over adds one extra success needed. A Willpower 10 demon means the mage needs 11 successes at difficulty 9.</li>
+        <li>Modifiers on each side are capped at ±3, and no difficulty drops below 3 on Earth.</li>
+        <li>A roll with no successes is just no progress that turn. Only a botch changes the outcome.</li>
+        <li>The bigger the favour, the easier it is for the spirit to refuse.</li>
+      </ul>
+    </div>
+
+    <div class="tracker" id="wTracker">
+      <span class="eyebrow">Contest of Wills tracker</span>
+      <div class="fields">
+        <label>Mage's permanent Willpower<input id="w_mwp" type="number" min="1" max="10" value="5"></label>
+        <label>Spirit's permanent Willpower<input id="w_swp" type="number" min="1" max="10" value="6"></label>
+        <label>Mage's standing<select id="w_stand">
+          <option value="0">Knows what they're doing (0)</option>
+          <option value="1">Inexperienced (+1)</option>
+          <option value="2">Hasty, or very inexperienced (+2)</option>
+          <option value="3">Otherworldly enemies, or no protocols (+3)</option>
+          <option value="-3">Experienced, with an established ally (−3)</option></select></label>
+        <label>Offering or how simple the ask is<select id="w_sac">
+          <option value="0">Nothing special (0)</option>
+          <option value="-1">Minor sacrifice, or a minor task (−1)</option>
+          <option value="-2">Significant sacrifice, or a very simple service (−2)</option></select></label>
+        <label class="full">How big the favour is (helps the spirit refuse)<select id="w_fav">
+          <option value="0">Some effort, like leading the mage to something hidden (0)</option>
+          <option value="-1">Difficult, like helping the mage get the treasure (−1 spirit)</option>
+          <option value="-2">Major, like getting the treasure for the mage (−2 spirit)</option>
+          <option value="-3">Extended, like living in a Fetish (−3 spirit)</option></select></label>
+      </div>
+      <div class="sides">
+        <div class="side m"><span class="who">The mage</span>
+          <div class="line"><span>Rolls</span><b id="w_mroll"></b></div>
+          <div class="line"><span>Successes</span><b id="w_mtot"></b></div>
+          <div class="meter"><i id="w_mbar"></i></div>
+        </div>
+        <div class="side s"><span class="who">The spirit</span>
+          <div class="line"><span>Rolls</span><b id="w_sroll"></b></div>
+          <div class="line"><span>Successes</span><b id="w_stot"></b></div>
+          <div class="meter"><i id="w_sbar"></i></div>
+        </div>
+      </div>
+      <div class="notes" id="w_notes"></div>
+      <div class="addround">
+        <label>Mage's successes<input id="w_min" type="number" min="0" max="20" value="0"></label>
+        <label class="check"><input id="w_mb" type="checkbox"> Mage botched</label>
+        <label>Spirit's successes<input id="w_sin" type="number" min="0" max="20" value="0"></label>
+        <label class="check"><input id="w_sb" type="checkbox"> Spirit botched</label>
+        <button id="w_add" class="mage">Add turn</button>
+      </div>
+      <div class="verdict" id="w_verdict"></div>
+      <div class="tablewrap"><table class="log"><thead><tr><th>Turn</th><th class="num">Mage</th><th class="num">Spirit</th><th></th></tr></thead><tbody id="w_log"></tbody></table></div>
+    </div>
+
+    <div class="tablewrap"><table>
+      <thead><tr><th>Result</th><th>What happens</th></tr></thead>
+      <tbody>
+        <tr><td>The mage wins</td><td>The spirit agrees, and the Pact is made to both sides' benefit.</td></tr>
+        <tr><td>The spirit wins</td><td>It may leave, and probably will. If the mage won't take no for an answer, see Binding below.</td></tr>
+        <tr><td>The spirit botches</td><td>It submits to whatever the mage demands, but holds a grudge.</td></tr>
+        <tr><td>The mage botches</td><td>Run. The mage's own wards fail now, Ban included, and anyone nearby is fair game. Only wards set by someone else can stop it.</td></tr>
+      </tbody></table></div>
+  </section>
+
+  <!-- 8 -->
+  <section class="step" id="pact" data-step="8">
+    <div class="stephead"><span class="badge">8</span><div><span class="eyebrow">Both sides are bound</span><h2>Promises made</h2></div><label class="check donebox"><input type="checkbox" data-done="8"> Done</label></div>
+    <div class="prose">
+      <p>Once there's a deal, both sides are held to it. It might be a favour between friends, a contract both sides try to exploit, a trick one side breaks the moment it can, or grudging servitude. Ask nicely and pay well, and a friendly spirit does a small job without fuss. Force a raging demon into service and it won't stay faithful for long.</p>
+    </div>
+    <div class="duo">
+      <div class="box roll"><span class="eyebrow">Write the Pact down</span>
+        <ul>
+          <li>What the spirit does, and for how long.</li>
+          <li>What the mage owes, and when.</li>
+          <li>What happens if either side breaks it.</li>
+          <li>The secret the spirit now knows.</li>
+        </ul>
+      </div>
+      <div class="box tip"><span class="eyebrow">A suggested ruling</span>
+        <p>Spirits keep the letter of a deal, not the spirit of it. Read the Pact back to the player in the spirit's voice and let them hear the loopholes. A spirit that agrees to go into a temporary Fetish this way goes willingly, so it skips the flaws a forced binding brings.</p>
+      </div>
+    </div>
+    <div class="box tip"><span class="eyebrow">From start to finish</span>
+      <p>Nix (Arete 4, Willpower 5, Spirit 4) has lost a family ring in the dunes. She fasts, wards a sand circle against spirits (3 successes, 2 Quintessence), and you secretly roll her Intelligence + Esoterica for the circle. She offers seawater and a gull feather (a minor sacrifice). Spirit 4 at the beach's Gauntlet brings a wind spirit across, 1 Paradox. It tells her a secret, she answers properly, wins its riddle, and the Contest begins: the spirit's Willpower 4 means she rolls at 3 and needs 4; it rolls at 5 and needs 5. She wins in two turns. The Pact: it leads her to the ring, and she sings to the wind every full moon. If she forgets, she has an annoyed wind spirit that knows her secret.</p>
+    </div>
+  </section>
+
+  <!-- 9 branch -->
+  <section class="step branch" id="binding" data-step="9">
+    <div class="stephead"><span class="badge">!</span><div><span class="eyebrow">When the bargaining goes wrong</span><h2>Binding and wracking</h2></div><label class="check donebox"><input type="checkbox" data-done="9"> Done</label></div>
+    <div class="prose">
+      <p>The spirit is here and won't deal. These are the hard options: lock it down, or make it hurt. Both work best from behind a good ward, and both make enemies.</p>
+    </div>
+
+    <h3>Wracking the spirit</h3>
+    <div class="prose">
+      <p>The mage threatens a bound or warded spirit with punishment, calling on the biggest forces they know. Often the threat is enough. If not, a demonstration. It <b>always makes an immortal enemy</b>. Each health level of damage costs the spirit <b>1 Essence</b>. These Effects target a spirit on the mage's side of the Gauntlet, so they use the normal casting difficulty, not the Gauntlet.</p>
+    </div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Method</th><th>Spheres</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><b>Spiritual damage</b></td><td>Spirit 3 (Spirit 5)</td><td>Normal damage. Spirit 5 can also warp its form.</td></tr>
+        <tr><td><b>Ephemeral mutation</b></td><td>Spirit 4 / Prime 2</td><td>Damage, plus reshaping it the way Life reshapes a person. Painful and humiliating.</td></tr>
+        <tr><td><b>Psychic agony</b></td><td>Mind 3 / Spirit 3 / Prime 2</td><td>Agony with no injury. Can drive it insane, never destroy it.</td></tr>
+        <tr><td><b>Primal disruption</b></td><td>Spirit 4 / Prime 2</td><td>"Rubs the bones" of its Quintessence. Spirit 5 / Prime 5 scatters it across the landscape.</td></tr>
+        <tr><td><b>Entropic dispersal</b></td><td>Entropy 5 / Spirit 5</td><td>Breaks the idea behind the spirit, for a while or forever.</td></tr>
+        <tr><td><b>Prolonged agony</b></td><td>add Time 3 or 4</td><td>Time 3: extra attacks. Time 4: the pain loops until the mage stops it.</td></tr>
+      </tbody></table></div>
+
+    <div class="tracker" id="eTracker">
+      <span class="eyebrow">Essence tracker</span>
+      <div class="fields">
+        <label>Spirit's full Essence<input id="e_max" type="number" min="1" max="200" value="30"></label>
+        <label>Successes on the attack<input id="e_in" type="number" min="0" max="20" value="2"></label>
+        <label style="justify-content:flex-end"><button id="e_add" class="spirit">Wrack it</button></label>
+      </div>
+      <div class="sides" style="grid-template-columns:minmax(0,1fr)">
+        <div class="side s"><span class="who">Essence left</span>
+          <div class="line"><span>Essence</span><b id="e_now"></b></div>
+          <div class="meter"><i id="e_bar"></i></div>
+        </div>
+      </div>
+      <div class="notes"><span>Damage follows Dividing Successes: 2 successes deal 2 health levels, and each success after that adds 2 more (3 successes = 4 levels). Fewer than 2 does nothing to another being.</span></div>
+      <div class="verdict" id="e_verdict"></div>
+      <div class="tablewrap"><table class="log"><thead><tr><th>#</th><th class="num">Successes</th><th class="num">Essence lost</th><th></th></tr></thead><tbody id="e_log"></tbody></table></div>
+    </div>
+
+    <h3>Binding an unwilling spirit</h3>
+    <div class="prose">
+      <p>A <b>Binding</b> (Spirit 4) locks a spirit into an object, a place or a body, drives it out of something it has possessed, banishes it, or holds it still for wracking. Trapping it in an object needs Matter 4 as well. A <b>Gauntlet Cage</b> (Prime 4 / Spirit 4) raises the local Gauntlet to 10 and uses the ward duration chart. Against an unwilling spirit, it's the Contest of Wills again, but this time it's <b>the mage's Arete against the spirit's Willpower</b>.</p>
+    </div>
+    <div class="duo">
+      <div class="box roll"><span class="eyebrow">The mage</span>
+        <p>Rolls Arete at difficulty = <b>the spirit's Willpower</b>, and needs <b>one success per dot</b> of it.</p>
+      </div>
+      <div class="box roll" style="background:var(--spirit-soft)"><span class="eyebrow" style="color:var(--spirit)">The spirit</span>
+        <p>Rolls Willpower at difficulty = <b>the mage's Arete</b> (+1 if it's lost half its Essence or more), and needs <b>one success per dot</b> of Arete.</p>
+      </div>
+    </div>
+    <div class="box tip"><span class="eyebrow">Rulings</span>
+      <ul>
+        <li><b>No Willpower or Quintessence</b> can be spent by either side. It's raw enlightenment against raw will.</li>
+        <li>At 0 Essence the spirit discorporates and slips away, so there's nothing left to bind.</li>
+        <li><b>Paradox</b> is scored once at the end, like a ritual. It's normally vulgar.</li>
+        <li><b>Duration:</b> successes left over on the mage's final roll go up the duration ladder (1 = a scene, 2 = a day, 3 = a story, 4 = six months).</li>
+      </ul>
+    </div>
+
+    <div class="tracker" id="bTracker">
+      <span class="eyebrow">Binding tracker</span>
+      <div class="fields">
+        <label>Mage's Arete<input id="b_arete" type="number" min="1" max="10" value="4"></label>
+        <label>Spirit's Willpower<input id="b_swp" type="number" min="1" max="10" value="6"></label>
+        <label class="check full"><input id="b_wracked" type="checkbox"> Spirit has lost half its Essence or more (filled in from the Essence tracker)</label>
+      </div>
+      <div class="sides">
+        <div class="side m"><span class="who">The mage</span>
+          <div class="line"><span>Rolls</span><b id="b_mroll"></b></div>
+          <div class="line"><span>Successes</span><b id="b_mtot"></b></div>
+          <div class="meter"><i id="b_mbar"></i></div>
+        </div>
+        <div class="side s"><span class="who">The spirit</span>
+          <div class="line"><span>Rolls</span><b id="b_sroll"></b></div>
+          <div class="line"><span>Successes</span><b id="b_stot"></b></div>
+          <div class="meter"><i id="b_sbar"></i></div>
+        </div>
+      </div>
+      <div class="addround">
+        <label>Mage's successes<input id="b_min" type="number" min="0" max="20" value="0"></label>
+        <label class="check"><input id="b_mb" type="checkbox"> Mage botched</label>
+        <label>Spirit's successes<input id="b_sin" type="number" min="0" max="20" value="0"></label>
+        <label class="check"><input id="b_sb" type="checkbox"> Spirit botched</label>
+        <button id="b_add" class="mage">Add turn</button>
+      </div>
+      <div class="verdict" id="b_verdict"></div>
+      <div class="tablewrap"><table class="log"><thead><tr><th>Turn</th><th class="num">Mage</th><th class="num">Spirit</th><th></th></tr></thead><tbody id="b_log"></tbody></table></div>
+    </div>
+
+    <div class="tablewrap"><table>
+      <thead><tr><th>Result</th><th>What happens</th></tr></thead>
+      <tbody>
+        <tr><td>The mage wins</td><td>The spirit is bound for the duration.</td></tr>
+        <tr><td>The spirit wins</td><td>It's free, angry (+1 Rage for the rest of the scene), and it remembers.</td></tr>
+        <tr><td>The spirit botches</td><td>It submits, but holds a grudge.</td></tr>
+        <tr><td>The mage botches</td><td>Run.</td></tr>
+      </tbody></table></div>
+    <div class="box wrong"><span class="eyebrow">A word of warning</span>
+      <p>Forcing a spirit is a real gamble. In the guide's own example, Nix wracked a salt-wind spirit down to 14 of its 30 Essence and was still the underdog; she won only because it rolled badly. Imprisonment plus torture plus prolonged agony marks the mage as the most brutal kind of wizard, stains their Resonance, and the spirit's allies will remember for millennia. Bargaining is usually the safer road.</p>
+    </div>
+  </section>
+
+  <p class="footer">Everything you enter is saved in this browser only. Use Copy summary to paste the night's results into Discord or your notes. The rules here follow The Neffable Guide to Magick: the threshold rule past difficulty 9, a ±3 cap on modifiers, and Dividing Successes for damage and duration.</p>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const STEPS = [
+  ["before","Before"],["prepare","Prepare"],["space","Space"],["offerings","Offerings"],["summon","Summon"],
+  ["contact","Contact"],["challenges","Challenges"],["contest","Contest"],["pact","Pact"],["binding","Binding"]
+];
+const KEY = "sbb-v1";
+const blank = () => ({done:{}, sum:[], wills:[], bind:[], ess:[], f:{}});
+let S = blank();
+try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(blank(), JSON.parse(raw)); } catch(e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
+const num = (id, lo, hi) => { let v = parseInt($(id).value, 10); if (isNaN(v)) v = lo; return Math.max(lo, Math.min(hi, v)); };
+const FIELDS = ["s_gaunt","s_need","s_arete","s_wp","s_vulgar","c_sph","w_mwp","w_swp","w_stand","w_sac","w_fav","e_max","b_arete","b_swp"];
+FIELDS.forEach(id => { if (S.f[id] != null) $(id).value = S.f[id]; });
+
+// Difficulty with floor 3, cap 9, threshold extras
+function diff(base, mod){
+  const m = Math.max(-3, Math.min(3, mod));
+  let d = Math.max(3, base + m), extra = 0;
+  if (d > 9) { extra = d - 9; d = 9; }
+  return {d, extra, m};
+}
+
+// ---------- circle + route ----------
+function drawCircle(){
+  const svg = $("circle"); const n = 9, cx = 80, cy = 80, r = 66, gap = 0.06;
+  let h = `<circle class="ring" cx="80" cy="80" r="76"/><circle class="ring" cx="80" cy="80" r="56"/>`;
+  for (let i = 0; i < n; i++){
+    const a0 = (i / n) * 2 * Math.PI - Math.PI/2 + gap, a1 = ((i+1) / n) * 2 * Math.PI - Math.PI/2 - gap;
+    const p = a => `${(cx + r*Math.cos(a)).toFixed(2)} ${(cy + r*Math.sin(a)).toFixed(2)}`;
+    h += `<path class="seg${S.done[i] ? " on" : ""}" d="M ${p(a0)} A ${r} ${r} 0 0 1 ${p(a1)}"/>`;
+  }
+  // nine-pointed star glyph
+  let pts = [];
+  for (let i = 0; i < 9; i++){ const a = (i * 4 / 9) * 2 * Math.PI - Math.PI/2; pts.push(`${(cx + 50*Math.cos(a)).toFixed(2)},${(cy + 50*Math.sin(a)).toFixed(2)}`); }
+  h += `<polygon class="glyph" points="${pts.join(" ")}"/>`;
+  const c = Object.keys(S.done).filter(k => S.done[k] && +k < 9).length;
+  h += `<text x="80" y="85" text-anchor="middle">${c}/9</text>`;
+  svg.innerHTML = h;
+  svg.classList.toggle("full", c === 9);
+  svg.setAttribute("aria-label", `Summoning circle: ${c} of 9 steps done`);
+}
+function drawRoute(){
+  $("route").innerHTML = STEPS.map(([id,name],i) =>
+    `<a href="#${id}" class="${S.done[i] ? "done" : ""}${i===9 ? " branch" : ""}"><i>${i===9 ? "!" : i}</i>${name}</a>`).join("");
+  document.querySelectorAll("[data-done]").forEach(cb => {
+    const i = +cb.dataset.done; cb.checked = !!S.done[i];
+    cb.closest("section").classList.toggle("isdone", !!S.done[i]);
+  });
+  drawCircle();
+}
+document.querySelectorAll("[data-done]").forEach(cb => cb.addEventListener("change", () => {
+  S.done[+cb.dataset.done] = cb.checked; save(); drawRoute();
+}));
+
+// ---------- summoning ritual ----------
+function sumState(){
+  const g = num("s_gaunt",3,9), need = num("s_need",1,40), limit = num("s_arete",1,10) + num("s_wp",1,10);
+  let pen = 0, tot = 0, collapsed = false, rows = [];
+  S.sum.forEach((r,i) => {
+    const raw = g + pen, d = Math.min(9, raw), extra = Math.max(0, raw - 9);
+    rows.push({i, d, extra, r});
+    if (r.botch) collapsed = true; else { tot += r.s; if (r.s === 0) pen++; }
+  });
+  const raw = g + pen, nd = Math.min(9, raw), nextra = Math.max(0, raw - 9);
+  return {g, need: need + nextra, baseNeed: need, limit, tot, collapsed, rows, nd, nextra, used: S.sum.length};
+}
+function renderSum(){
+  const st = sumState();
+  $("s_next").textContent = st.collapsed ? "—" : `difficulty ${st.nd}${st.nextra ? ` (+${st.nextra} needed)` : ""}`;
+  $("s_tot").textContent = `${st.tot} / ${st.need}`;
+  $("s_bar").style.width = Math.min(100, 100 * st.tot / st.need) + "%";
+  $("s_used").textContent = `${st.used} / ${st.limit}`;
+  const v = $("s_verdict"), mode = $("s_vulgar").value;
+  const par = mode === "co" ? "no Paradox" : "1 Paradox";
+  const botchPar = mode === "co" ? "4 Paradox (1 per dot of Spirit 4)" : mode === "wit" ? "10 Paradox (2 + 2 per dot of Spirit 4)" : "5 Paradox (1 + 1 per dot of Spirit 4)";
+  if (st.collapsed){ v.className = "verdict bad"; v.innerHTML = `<b>Botch. The ritual collapses</b> and earns ${botchPar}. Whatever was coming through got a good look at the mage first.`; }
+  else if (st.tot >= st.need){ v.className = "verdict good"; v.innerHTML = `<b>It's here.</b> The spirit comes across in ${st.used} roll${st.used===1?"":"s"}. Score ${par} now, once, for the whole ritual. On to the protocols.`; }
+  else if (st.used >= st.limit){ v.className = "verdict bad"; v.innerHTML = `<b>Out of rolls.</b> The mage has made ${st.limit} rolls (Willpower + Arete) and the gate never opened. The ritual fails.`; }
+  else if (!st.used){ v.className = "verdict"; v.innerHTML = `Difficulty is the Gauntlet (${st.g}). Log each roll as it happens.`; }
+  else { v.className = "verdict warn"; v.innerHTML = `${st.need - st.tot} more to go, ${st.limit - st.used} roll${st.limit-st.used===1?"":"s"} left.${st.nextra ? " The penalties have passed 9, so each extra point is now a success needed." : ""}`; }
+  $("s_log").innerHTML = st.rows.length ? st.rows.map(x => `<tr><td class="num">${x.i+1}</td><td class="num">${x.d}${x.extra?` +${x.extra}`:""}</td><td>${x.r.botch ? "Botch" : x.r.s + " success" + (x.r.s===1?"":"es") + (x.r.s===0 ? " (+1 to later rolls)" : "")}</td><td><button class="quiet" data-del="sum" data-i="${x.i}" aria-label="Remove roll ${x.i+1}">✕</button></td></tr>`).join("") : `<tr><td colspan="4" class="empty">No rolls yet.</td></tr>`;
+  $("s_add").disabled = st.collapsed || st.tot >= st.need || st.used >= st.limit;
+}
+$("s_add").onclick = () => { S.example = false; S.sum.push({s: num("s_in",0,20), botch: $("s_botch").checked}); $("s_in").value = 0; $("s_botch").checked = false; save(); renderAll(); };
+
+// ---------- challenges quick check ----------
+function renderChal(){
+  const t = diff(num("c_sph",1,5) + 5, 0);
+  $("c_out").innerHTML = `The spirit rolls its Willpower at <b>difficulty ${t.d}</b> and needs <b>${1 + t.extra} success${t.extra ? "es" : ""}</b> to end the meeting.${t.extra ? " (Spirit 5 pushes it past 9, so the threshold rule adds a success.)" : ""}`;
+}
+
+// ---------- generic race ----------
+function race(rounds, mNeed, sNeed){
+  let m = 0, s = 0, result = null, tie = null, rows = [];
+  rounds.forEach((r, i) => {
+    const row = {i, r}; rows.push(row);
+    if (result) return;
+    if (r.mb && r.sb) { result = {k:"both"}; return; }
+    if (r.mb) { result = {k:"mbotch"}; return; }
+    if (r.sb) { result = {k:"sbotch"}; return; }
+    if (tie) { // dead heat: one more turn each, higher roll wins
+      row.decider = true;
+      if (r.m > r.s) result = {k:"mage", left: tie}; else if (r.s > r.m) result = {k:"spirit"};
+      return;
+    }
+    m += r.m; s += r.s;
+    const a = m - mNeed, b = s - sNeed;
+    if (a >= 0 && b >= 0) { if (a > b) result = {k:"mage", left:a}; else if (b > a) result = {k:"spirit"}; else { tie = a; row.tie = true; } }
+    else if (a >= 0) result = {k:"mage", left:a};
+    else if (b >= 0) result = {k:"spirit"};
+  });
+  return {m, s, result, tie: !result && tie !== null, rows};
+}
+function logRows(rows, key){
+  return rows.length ? rows.map(x => `<tr><td class="num">${x.i+1}</td><td class="num">${x.r.mb ? "Botch" : x.r.m}</td><td class="num">${x.r.sb ? "Botch" : x.r.s}</td><td>${x.tie ? `<span class="empty">dead heat</span> ` : x.decider ? `<span class="empty">tiebreak</span> ` : ""}<button class="quiet" data-del="${key}" data-i="${x.i}" aria-label="Remove turn ${x.i+1}">✕</button></td></tr>`).join("") : `<tr><td colspan="4" class="empty">No turns yet.</td></tr>`;
+}
+
+// ---------- contest of wills ----------
+function renderWills(){
+  const mwp = num("w_mwp",1,10), swp = num("w_swp",1,10);
+  const mmod = (+$("w_stand").value) + (+$("w_sac").value), smod = +$("w_fav").value;
+  const md = diff(swp, mmod), sd = diff(mwp, smod);
+  const mNeed = swp + md.extra, sNeed = mwp + sd.extra;
+  const R = race(S.wills, mNeed, sNeed);
+  $("w_mroll").textContent = `${mwp} dice at ${md.d}`;
+  $("w_sroll").textContent = `${swp} dice at ${sd.d}`;
+  $("w_mtot").textContent = `${R.m} / ${mNeed}`; $("w_stot").textContent = `${R.s} / ${sNeed}`;
+  $("w_mbar").style.width = Math.min(100, 100*R.m/mNeed) + "%"; $("w_sbar").style.width = Math.min(100, 100*R.s/sNeed) + "%";
+  const notes = [];
+  if (Math.abs(mmod) > 3) notes.push(`The mage's modifiers add up to ${mmod > 0 ? "+" : ""}${mmod}, capped at ${md.m > 0 ? "+" : ""}${md.m}.`);
+  if (swp + md.m < 3) notes.push(`The mage's difficulty can't go below 3.`);
+  if (sd.d === 3 && mwp + smod < 3) notes.push(`The spirit's difficulty can't go below 3.`);
+  if (md.extra) notes.push(`The mage's difficulty passed 9, so they need ${md.extra} extra success${md.extra>1?"es":""}.`);
+  if (sd.extra) notes.push(`The spirit's difficulty passed 9, so it needs ${sd.extra} extra success${sd.extra>1?"es":""}.`);
+  $("w_notes").innerHTML = notes.map(n => `<span>${n}</span>`).join("");
+  const v = $("w_verdict"), res = R.result;
+  const msg = {
+    mage: ["good", "<b>The mage wins.</b> The spirit agrees, and the Pact is made to both sides' benefit. On to Promises made."],
+    spirit: ["warn", "<b>The spirit wins.</b> It may leave, and probably will. If the mage insists, it's Binding time."],
+    sbotch: ["good", "<b>The spirit botched.</b> It submits to whatever the mage demands, and it holds a grudge."],
+    mbotch: ["bad", "<b>The mage botched. Run.</b> Their own wards fail, Ban included, and anyone nearby is fair game. Only wards set by someone else can stop it."],
+    both: ["bad", "<b>Both botched in the same turn.</b> Chaos. Your call, but the mage's wards are still down."]
+  };
+  if (res) { v.className = "verdict " + msg[res.k][0]; v.innerHTML = msg[res.k][1]; }
+  else if (R.tie) { v.className = "verdict warn"; v.innerHTML = "<b>Dead heat.</b> Both got there in the same turn by the same margin. Roll one more turn each; the higher roll wins."; }
+  else { v.className = "verdict"; v.innerHTML = S.wills.length ? `Turn ${S.wills.length + 1}. The mage needs ${Math.max(0, mNeed - R.m)} more, the spirit ${Math.max(0, sNeed - R.s)}.` : `Both sides roll each turn. Enter both results, then add the turn.`; }
+  $("w_add").disabled = !!res;
+  $("w_log").innerHTML = logRows(R.rows, "wills");
+  return {mwp, swp, md, sd, mNeed, sNeed, R};
+}
+$("w_add").onclick = () => { S.wills.push({m:num("w_min",0,20), s:num("w_sin",0,20), mb:$("w_mb").checked, sb:$("w_sb").checked}); ["w_min","w_sin"].forEach(i=>$(i).value=0); $("w_mb").checked=$("w_sb").checked=false; save(); renderAll(); };
+
+// ---------- essence ----------
+const essLost = s => s >= 2 ? 2 * (s - 1) : 0;
+function renderEss(){
+  const max = num("e_max",1,200);
+  const lost = S.ess.reduce((a,s) => a + essLost(s), 0), now = Math.max(0, max - lost);
+  $("e_now").textContent = `${now} / ${max}`;
+  $("e_bar").style.width = (100*now/max) + "%";
+  const v = $("e_verdict");
+  if (!S.ess.length){ v.className = "verdict"; v.innerHTML = `At half its Essence (${Math.ceil(max/2)} lost) the spirit rolls at +1 difficulty against a binding.`; }
+  else if (now === 0){ v.className = "verdict bad"; v.innerHTML = `<b>Essence 0.</b> The spirit discorporates and slips away. There's nothing left to bind, and it will be back, furious.`; }
+  else if (lost >= max/2){ v.className = "verdict good"; v.innerHTML = `<b>Half its Essence or more is gone.</b> The spirit rolls at +1 difficulty against a binding.`; }
+  else { v.className = "verdict warn"; v.innerHTML = `${Math.ceil(max/2) - lost} more Essence to take before the spirit weakens against a binding.`; }
+  $("e_log").innerHTML = S.ess.length ? S.ess.map((s,i) => `<tr><td class="num">${i+1}</td><td class="num">${s}</td><td class="num">${essLost(s)}</td><td><button class="quiet" data-del="ess" data-i="${i}" aria-label="Remove attack ${i+1}">✕</button></td></tr>`).join("") : `<tr><td colspan="4" class="empty">No attacks yet.</td></tr>`;
+  $("b_wracked").checked = lost >= max/2 && now > 0;
+  return {max, now, lost};
+}
+$("e_add").onclick = () => { S.ess.push(num("e_in",0,20)); save(); renderAll(); };
+
+// ---------- binding ----------
+const LADDER = ["until the end of the next turn, so the mage had better be quick","one scene","one day","one story","six months","as long as you allow (storyteller's option)"];
+function renderBind(E){
+  const ar = num("b_arete",1,10), swp = num("b_swp",1,10), wr = $("b_wracked").checked;
+  const md = diff(swp, 0), sd = diff(ar, wr ? 1 : 0);
+  const mNeed = swp + md.extra, sNeed = ar + sd.extra;
+  const R = race(S.bind, mNeed, sNeed);
+  $("b_mroll").textContent = `${ar} Arete dice at ${md.d}`;
+  $("b_sroll").textContent = `${swp} dice at ${sd.d}${wr ? " (+1)" : ""}`;
+  $("b_mtot").textContent = `${R.m} / ${mNeed}`; $("b_stot").textContent = `${R.s} / ${sNeed}`;
+  $("b_mbar").style.width = Math.min(100, 100*R.m/mNeed) + "%"; $("b_sbar").style.width = Math.min(100, 100*R.s/sNeed) + "%";
+  const v = $("b_verdict"), res = R.result;
+  if (E.now === 0 && E.lost > 0){ v.className = "verdict bad"; v.innerHTML = "<b>The spirit has discorporated.</b> There's nothing here to bind."; $("b_add").disabled = true; }
+  else if (res){
+    const map = {
+      mage: ["good", `<b>Bound.</b> ${res.left} success${res.left===1?"":"es"} left over, so it holds for ${LADDER[Math.min(5,res.left||0)]}. Score the Paradox now, once.`],
+      spirit: ["warn", "<b>The spirit breaks free.</b> It's angry (+1 Rage for the rest of the scene), and it remembers."],
+      sbotch: ["good", "<b>The spirit botched.</b> It submits, but holds a grudge."],
+      mbotch: ["bad", "<b>The mage botched. Run.</b>"],
+      both: ["bad", "<b>Both botched in the same turn.</b> Chaos. Your call."]
+    };
+    v.className = "verdict " + map[res.k][0]; v.innerHTML = map[res.k][1]; $("b_add").disabled = true;
+  } else if (R.tie) {
+    v.className = "verdict warn"; $("b_add").disabled = false; v.innerHTML = "<b>Dead heat.</b> Both got there in the same turn by the same margin. Roll one more turn each; the higher roll wins.";
+  } else {
+    v.className = "verdict"; $("b_add").disabled = false;
+    v.innerHTML = S.bind.length ? `Turn ${S.bind.length + 1}. The mage needs ${Math.max(0,mNeed - R.m)} more, the spirit ${Math.max(0,sNeed - R.s)}. No Willpower or Quintessence on these rolls.` : `No Willpower or Quintessence can be spent. Enter both results each turn.`;
+  }
+  $("b_log").innerHTML = logRows(R.rows, "bind");
+  return {ar, swp, md, sd, mNeed, sNeed, R, wr};
+}
+$("b_add").onclick = () => { S.bind.push({m:num("b_min",0,20), s:num("b_sin",0,20), mb:$("b_mb").checked, sb:$("b_sb").checked}); ["b_min","b_sin"].forEach(i=>$(i).value=0); $("b_mb").checked=$("b_sb").checked=false; save(); renderAll(); };
+
+// ---------- shared ----------
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-del]"); if (!b) return;
+  S[b.dataset.del].splice(+b.dataset.i, 1); save(); renderAll();
+});
+FIELDS.forEach(id => $(id).addEventListener("input", () => { S.f[id] = $(id).value; save(); renderAll(); }));
+let last = {};
+function renderAll(){ $("exampleNote").hidden = !S.example; drawRoute(); renderSum(); renderChal(); last.w = renderWills(); last.e = renderEss(); last.b = renderBind(last.e); }
+
+$("resetAll").onclick = () => { $("resetConfirm").hidden = false; };
+$("resetNo").onclick = () => { $("resetConfirm").hidden = true; };
+$("resetYes").onclick = () => { S = blank(); save(); $("resetConfirm").hidden = true; renderAll(); };
+
+function summary(){
+  const st = sumState(), w = last.w, e = last.e, b = last.b, L = [];
+  const done = Object.keys(S.done).filter(k => S.done[k] && +k < 9).length;
+  L.push(`**Summoning night** (${done}/9 steps done)`);
+  if (st.used) L.push(`Summoning: ${st.tot}/${st.need} successes at Gauntlet ${st.g}, ${st.used} roll(s)` + (st.collapsed ? ", botched" : st.tot >= st.need ? ", spirit arrived" : ""));
+  const lab = {mage:"mage wins, Pact made", spirit:"spirit wins", sbotch:"spirit botched, it submits", mbotch:"mage botched", both:"both botched"};
+  if (S.wills.length) L.push(`Contest of Wills: mage ${w.R.m}/${w.mNeed} (diff ${w.md.d}) vs spirit ${w.R.s}/${w.sNeed} (diff ${w.sd.d})` + (w.R.result ? `, ${lab[w.R.result.k]}` : ", still going"));
+  if (S.ess.length) L.push(`Wracking: Essence ${e.now}/${e.max} after ${S.ess.length} attack(s)`);
+  const blab = {mage:"bound", spirit:"spirit broke free (+1 Rage)", sbotch:"spirit botched, it submits", mbotch:"mage botched", both:"both botched"};
+  if (S.bind.length) L.push(`Binding: Arete ${b.R.m}/${b.mNeed} vs Willpower ${b.R.s}/${b.sNeed}` + (b.R.result ? `, ${blab[b.R.result.k]}` + (b.R.result.k === "mage" ? ` for ${LADDER[Math.min(5,b.R.result.left)]}` : "") : ", still going"));
+  if (L.length === 1) L.push("Nothing rolled yet.");
+  return L.join("\n");
+}
+$("copySum").onclick = () => {
+  const t = summary(), msg = $("copyMsg");
+  navigator.clipboard.writeText(t).then(() => { msg.textContent = "Copied."; }).catch(() => {
+    msg.textContent = "Copy didn't work here. Select the text below and copy it.";
+    let ta = document.getElementById("sumFallback");
+    if (!ta){ ta = document.createElement("textarea"); ta.id = "sumFallback"; ta.rows = 6; ta.style.cssText = "width:100%;font:13px var(--mono);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px"; msg.parentNode.after(ta); }
+    ta.value = t; ta.select();
+  });
+};
+
+// Example rolls on a first visit, so the trackers show how they work
+let firstVisit = true;
+try { firstVisit = !localStorage.getItem(KEY); } catch(e) {}
+if (firstVisit){ S.wills = [{m:2,s:1,mb:false,sb:false},{m:3,s:2,mb:false,sb:false}]; S.ess = [5,5]; S.example = true; }
+renderAll();
+</script>
+
+<style>.nmt-home{display:none;position:fixed;z-index:9999;right:12px;bottom:12px;padding:8px 14px;border-radius:999px;background:#1d1b24;color:#fff;font:600 14px/1 system-ui,sans-serif;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.in-discord .nmt-home{display:block}</style><a class="nmt-home" href="../">&#8962; All tools</a>
+</body>
+</html>
