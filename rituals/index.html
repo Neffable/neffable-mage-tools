@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ritual Tracker</title>
+<meta name="description" content="Log a ritual roll by roll: running successes, roll limit, failed-roll penalties, Stamina clock, botch saves and Paradox at risk.">
+<meta name="theme-color" content="#7b3d86">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Neffable Mage Tools">
+<meta property="og:title" content="Ritual Tracker">
+<meta property="og:description" content="Log a ritual roll by roll: running successes, roll limit, failed-roll penalties, Stamina clock, botch saves and Paradox at risk.">
+<meta property="og:url" content="https://neffable.github.io/neffable-mage-tools/rituals/">
+<meta property="og:image" content="https://neffable.github.io/neffable-mage-tools/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon.png">
+<script>
+/* Discord Activity support. Outside Discord this does nothing.
+   Discord opens Activities with frame_id in the address; it is carried along on links between tools. */
+(function(){
+  var CLIENT_ID = "1576439111961542676";
+  var q = new URLSearchParams(location.search);
+  if (!q.has("frame_id")) return;
+  document.documentElement.classList.add("in-discord");
+  document.addEventListener("click", function(e){
+    var a = e.target.closest && e.target.closest("a[href]");
+    if (!a || a.getAttribute("href").charAt(0) === "#") return;
+    var u = new URL(a.href, location.href);
+    if (u.origin !== location.origin) return;
+    if (!u.searchParams.has("frame_id")) { q.forEach(function(v,k){ u.searchParams.set(k,v); }); a.href = u.toString(); }
+  }, true);
+  var s = document.createElement("script");
+  s.src = "../discord-sdk.js";
+  s.onload = function(){
+    try { var sdk = new window.DiscordSDK(CLIENT_ID); sdk.ready().then(function(){ window.discordSdk = sdk; }).catch(function(e){ console.warn("Discord handshake failed", e); }); }
+    catch(e) { console.warn("Discord SDK error", e); }
+  };
+  document.head.appendChild(s);
+})();
+</script>
+<style>
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:500 700;font-display:swap;src:url(../fonts/fraunces-normal-500-700.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:400 600;font-display:swap;src:url(../fonts/inter-normal-400-500-600.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/jetbrains-mono-normal-500.woff2) format("woff2")}
+
+/* Layout: setup on the left, the live ritual (status, actions, Stamina clock, log) on the right; stacks on phones. */
+:root{
+  --bg:#eef0f5; --surface:#ffffff; --ink:#1b1e2b; --muted:#5d6378; --line:#d6d9e4;
+  --brass:#8f6516; --brass-soft:#f3e7cc; --good:#2f7a4c; --warn:#a35d10; --bad:#b0322f;
+  --chip-good:#dcefe3; --chip-warn:#f8e6cf; --chip-bad:#f6dcdb;
+  --display:"Fraunces", Georgia, "Times New Roman", serif;
+  --body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12141c; --surface:#1b1e29; --ink:#e7e8ef; --muted:#9aa0b5; --line:#2e3242;
+  --brass:#e0b45a; --brass-soft:#3a3020; --good:#6fca93; --warn:#f0a95a; --bad:#f08a86;
+  --chip-good:#1f3a2a; --chip-warn:#3d2c17; --chip-bad:#432221; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12141c; --surface:#1b1e29; --ink:#e7e8ef; --muted:#9aa0b5; --line:#2e3242;
+  --brass:#e0b45a; --brass-soft:#3a3020; --good:#6fca93; --warn:#f0a95a; --bad:#f08a86;
+  --chip-good:#1f3a2a; --chip-warn:#3d2c17; --chip-bad:#432221; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;font-weight:700}
+h1{font-size:1.9rem;letter-spacing:-.01em}
+h2{font-size:1.15rem}
+h3{font-size:.78rem;font-family:var(--body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+p{margin:0}
+.lede{color:var(--muted);max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:500 14px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer}
+button:hover{border-color:var(--brass)}
+button.primary{background:var(--brass);border-color:var(--brass);color:var(--surface)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+input,select{font:14px var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 9px;width:100%;min-width:0}
+input[type=checkbox]{width:auto;accent-color:var(--brass)}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:18px;min-width:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.fields .full{grid-column:1/-1}
+@media (max-width:460px){.fields{grid-template-columns:minmax(0,1fr)}}
+label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted);font-weight:500}
+label.check{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:.88rem}
+.hint{font-size:.8rem;color:var(--muted)}
+/* Spheres */
+.spheres{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 14px}
+.sph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0}
+.sph .n{font-size:.9rem}
+.sph.top .n{font-weight:600;color:var(--brass)}
+.dots{display:flex;gap:3px}
+.dot{width:22px;height:22px;border-radius:50%;padding:0;border:1.5px solid var(--muted);background:transparent}
+.dot.on{background:var(--brass);border-color:var(--brass)}
+/* Modifiers */
+.mods{display:flex;flex-direction:column;gap:12px}
+.modgroup{display:flex;flex-direction:column;gap:6px}
+.mod{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:10px;align-items:center;font-size:.88rem}
+.mod select,.mod input{padding:5px 7px}
+.mod.active span{color:var(--brass);font-weight:600}
+.modtotal{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.88rem;border-top:1px solid var(--line);padding-top:10px}
+.modtotal b{font-family:var(--mono)}
+details>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"+";font-family:var(--mono);color:var(--muted)}
+details[open]>summary::after{content:"\2212"}
+details[open]>summary{margin-bottom:12px}
+/* Buckets */
+.buckets{display:flex;flex-direction:column;gap:10px}
+.bucket{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+.bucket .bn{font-weight:600}
+.bucket .bd{grid-column:1/2;font-size:.8rem;color:var(--muted)}
+.bucket.off{opacity:.5}
+.step{display:flex;align-items:center;gap:6px;grid-row:1/3;grid-column:2}
+.step button{width:34px;height:34px;padding:0;font:600 1.05rem var(--mono)}
+.step output{min-width:2ch;text-align:center;font:500 1.1rem var(--mono);font-variant-numeric:tabular-nums}
+/* Result */
+.result{position:sticky;top:12px}
+@media (max-width:860px){.result{position:static}}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:var(--bg);min-width:0}
+.stat b{display:block;font:500 1.6rem var(--mono);font-variant-numeric:tabular-nums;line-height:1.2}
+.stat span{font-size:.75rem;color:var(--muted)}
+.stat.hero{background:var(--brass-soft);border-color:var(--brass)}
+.stat.hero b{color:var(--brass)}
+@media (max-width:420px){.big{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.big .stat.hero{grid-column:1/-1}}
+.lines{display:flex;flex-direction:column;font-size:.88rem}
+.line{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.line:last-child{border-bottom:0}
+.line span:last-child{text-align:right;font-weight:500}
+.notes{display:flex;flex-direction:column;gap:6px;font-size:.85rem}
+.note{padding:7px 10px;border-radius:7px;background:var(--brass-soft)}
+.note.bad{background:var(--chip-bad);color:var(--bad)}
+.note.good{background:var(--chip-good);color:var(--good)}
+.chip{display:inline-block;font:600 .75rem var(--body);padding:3px 9px;border-radius:99px;letter-spacing:.03em}
+.chip.good{background:var(--chip-good);color:var(--good)}
+.chip.warn{background:var(--chip-warn);color:var(--warn)}
+.chip.bad{background:var(--chip-bad);color:var(--bad)}
+.dice{display:flex;flex-wrap:wrap;gap:5px}
+.die{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;font:500 .9rem var(--mono);border:1px solid var(--line);background:var(--bg)}
+.die.s{background:var(--chip-good);color:var(--good);border-color:transparent}
+.die.o{background:var(--chip-bad);color:var(--bad);border-color:transparent}
+.rollrow{display:grid;grid-template-columns:120px auto;gap:10px;align-items:end}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+.meter{height:10px;background:var(--bg);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--brass);width:0;transition:width .25s}
+.meter.done i{background:var(--good)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.entry{display:grid;grid-template-columns:repeat(2,minmax(0,90px)) auto auto;gap:8px;align-items:end}
+@media (max-width:460px){.entry{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+button.bad{color:var(--bad)}
+button.good{color:var(--good)}
+.log{display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto}
+.ev{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:8px;align-items:center;font-size:.86rem;padding:6px 8px;border-radius:7px;background:var(--bg)}
+.ev .k{font:500 .8rem var(--mono);color:var(--muted)}
+.ev.botch{background:var(--chip-bad)}
+.ev.good{background:var(--chip-good)}
+.ev.warn{background:var(--chip-warn)}
+.banner{padding:12px 14px;border-radius:9px;font-weight:500}
+.banner.good{background:var(--chip-good);color:var(--good)}
+.banner.bad{background:var(--chip-bad);color:var(--bad)}
+.banner.warn{background:var(--chip-warn);color:var(--warn)}
+.banner .actions{margin-top:8px}
+.big4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:520px){.big4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="bar" style="justify-content:space-between">
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <h1>Ritual Tracker</h1>
+      <p class="lede">Set up the rite, then log each roll as it happens. The tracker keeps the running total, the roll limit, the failed-roll penalties, the Stamina clock, the Paradox at risk and what to do when someone botches.</p>
+    </div>
+    <div class="bar">
+      <button id="copy" type="button">Copy summary</button>
+      <button id="example" type="button">Show the example</button>
+      <button id="reset" type="button">Start a new ritual</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="col">
+      <section class="panel" aria-labelledby="h-setup">
+        <h2 id="h-setup">1. Set up the rite</h2>
+        <div class="fields">
+          <label class="full">What's the ritual?<input id="name" placeholder="e.g. Mo wards the chantry for the year"></label>
+          <label>Successes needed<input id="need" type="number" min="1" max="99" inputmode="numeric"></label>
+          <label>Ritual's base difficulty<input id="base" type="number" min="3" max="10" inputmode="numeric"></label>
+          <label>Other modifiers (net)
+            <select id="mods"><option value="-3">−3</option><option value="-2">−2</option><option value="-1">−1</option><option value="0">0</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option></select>
+          </label>
+          <label>Extra time per roll
+            <select id="extra"><option value="0">None</option><option value="1">−1 difficulty</option><option value="2">−2 difficulty</option><option value="3">−3 difficulty</option></select>
+          </label>
+          <label>Attribute + Ability successes<input id="ability" type="number" min="0" max="10" inputmode="numeric"></label>
+          <label class="check" style="align-self:end"><input type="checkbox" id="juggle"> Juggling a second Effect (+1)</label>
+        </div>
+        <p class="hint" id="tierLine"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-mage">
+        <h2 id="h-mage">The mage</h2>
+        <div class="fields">
+          <label>Arete<input id="arete" type="number" min="1" max="10" inputmode="numeric"></label>
+          <label>Permanent Willpower<input id="wp" type="number" min="1" max="10" inputmode="numeric"></label>
+          <label>Willpower points left at the start<input id="wpTemp" type="number" min="0" max="10" inputmode="numeric"></label>
+          <label>Stamina<input id="stamina" type="number" min="1" max="10" inputmode="numeric"></label>
+          <label>How it looks to the world
+            <select id="style"><option value="coin">Coincidental</option><option value="vulg">Vulgar, no witnesses</option><option value="vulgw">Vulgar, Sleepers watching</option></select>
+          </label>
+          <label>Highest Sphere in the Effect<input id="sphere" type="number" min="1" max="5" inputmode="numeric"></label>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-help">
+        <details id="helpBox">
+          <summary><h2 id="h-help">Helpers</h2><span class="hint" id="helpSummary"></span></summary>
+          <div class="fields">
+            <label>Equal collaborators<input id="collab" type="number" min="0" max="20" inputmode="numeric"></label>
+            <label>Enlightened assistants (max 5)<input id="assist" type="number" min="0" max="20" inputmode="numeric"></label>
+            <label>Cult dots (max 5)<input id="cult" type="number" min="0" max="5" inputmode="numeric"></label>
+          </div>
+          <p class="hint" style="margin-top:10px">Collaborators roll Arete too: add their successes in the "Helpers" box when you log each roll. Assistants give one automatic success each, but they vanish on a botch. Cult dice join the caster's pool and can cause a botch too. Use collaborators or assistants, never both.</p>
+        </details>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="panel" aria-labelledby="h-status" aria-live="polite">
+        <div class="bar" style="justify-content:space-between"><h2 id="h-status">2. The rite so far</h2><span class="chip" id="styleChip"></span></div>
+        <div class="big4">
+          <div class="stat hero"><b id="sTotal">0/0</b><span>Successes</span></div>
+          <div class="stat"><b id="sDiff">6</b><span>Next roll at</span></div>
+          <div class="stat"><b id="sRolls">0/0</b><span>Rolls used</span></div>
+          <div class="stat"><b id="sPdx">0</b><span>Extra Paradox at risk</span></div>
+        </div>
+        <div class="meter" id="meter"><i></i></div>
+        <div id="banner"></div>
+        <div id="actionsBox" style="display:flex;flex-direction:column;gap:10px">
+          <h3>Log the next roll</h3>
+          <div class="entry">
+            <label>Successes<input id="eS" type="number" min="0" max="20" value="0" inputmode="numeric"></label>
+            <label>Helpers<input id="eH" type="number" min="0" max="40" value="0" inputmode="numeric"></label>
+            <button type="button" class="primary" id="addRoll">Log it</button>
+            <button type="button" class="bad" id="addBotch">It botched</button>
+          </div>
+          <div class="actions">
+            <button type="button" id="rollDice">Roll the dice for me</button>
+            <label class="check"><input type="checkbox" id="wpAuto"> Spend Willpower for 1 success</label>
+          </div>
+          <div class="dice" id="dice" aria-label="Dice rolled"></div>
+          <div class="actions">
+            <button type="button" id="interf">Someone interferes</button>
+            <button type="button" id="brk">Take a break (Great Work)</button>
+            <button type="button" id="stop">Call it off</button>
+          </div>
+        </div>
+        <div class="lines" id="lines"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-stam">
+        <h2 id="h-stam">Stamina clock</h2>
+        <div class="lines" id="stamLines"></div>
+        <div id="stamBox"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-log">
+        <div class="bar" style="justify-content:space-between"><h2 id="h-log">Roll log</h2><button type="button" id="undo">Undo last</button></div>
+        <div class="log" id="log"></div>
+      </section>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const KEY="neffable-ritual-tracker";
+const FIELDS=["name","need","base","mods","extra","ability","juggle","arete","wp","wpTemp","stamina","style","sphere","collab","assist","cult"];
+const NUM=new Set(["need","base","mods","extra","ability","arete","wp","wpTemp","stamina","sphere","collab","assist","cult"]);
+const blankCfg=()=>({name:"",need:5,base:6,mods:0,extra:0,ability:0,juggle:false,arete:3,wp:5,wpTemp:5,stamina:2,style:"coin",sphere:2,collab:0,assist:0,cult:0});
+const example=()=>({cfg:{name:"Mo wards the chantry for the year",need:7,base:6,mods:0,extra:1,ability:1,juggle:false,arete:4,wp:6,wpTemp:6,stamina:3,style:"coin",sphere:3,collab:0,assist:2,cult:0},log:[{t:"roll",s:2,h:0},{t:"roll",s:0,h:0}]});
+let S=example();
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.cfg&&Array.isArray(v.log))S={cfg:Object.assign(blankCfg(),v.cfg),log:v.log}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const sg=v=>(v>0?"+":v<0?"−":"")+Math.abs(v);
+const TIERS={brief:["Brief Rite",[2,5,7,10]],cer:["Ceremony",[60,120,180,240]],great:["Great Work",[300,600,900,1200]]};
+const fmt=m=>{if(m<60)return `${m} min`;const d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=m%60;return [d?`${d} day${d>1?"s":""}`:"",h?`${h} h`:"",mi?`${mi} min`:""].filter(Boolean).join(" ")};
+
+function setup(){
+  const c=S.cfg;const tier=c.need>=10?"great":c.need>=5?"cer":"brief";
+  const perRoll=TIERS[tier][1][c.extra];
+  const abil=Math.min(3,c.ability||0);
+  const raw=(+c.mods)-(+c.extra)-abil+(c.juggle?1:0);
+  const net=Math.max(-3,Math.min(3,raw));
+  const cast=Math.max(3,c.base+net);
+  const limit=c.wp+c.arete;
+  const assist=c.collab>0?0:Math.min(5,c.assist||0);
+  const cult=Math.min(5,c.cult||0);
+  const bp=c.style==="coin"?c.sphere:c.style==="vulg"?1+c.sphere:2+2*c.sphere;
+  return {tier,perRoll,abil,raw,net,cast,limit,assist,cult,bp};
+}
+
+function replay(){
+  const c=S.cfg,u=setup();
+  const st={total:0,rolls:0,penalty:0,botches:0,pending:false,ended:null,wpSpent:0,minutes:0,sess:0,stamDone:0,stamPushed:false,stamFailed:false,needInterf:false,needResume:false,breaks:0,interf:0,assistLost:false,extraAtBotch:0,rows:[]};
+  const dNow=()=>u.cast+st.penalty;
+  const needNow=()=>c.need+Math.max(0,dNow()-9);
+  const have=()=>st.total+(st.assistLost?0:u.assist);
+  const botch=(why)=>{st.botches++;st.assistLost=true;st.extraAtBotch=Math.max(0,st.rolls-1);if(st.botches>=2){st.ended="disaster"}else st.pending=true;return why};
+  S.log.forEach((e,i)=>{
+    let txt="",cls="";
+    if(e.t==="roll"){
+      const d=Math.min(9,dNow());st.rolls++;st.minutes+=u.perRoll;st.sess+=u.perRoll;
+      const g=(e.s||0)+(e.h||0)+(e.wp?1:0);if(e.wp)st.wpSpent++;
+      if(g>0){st.total+=g;txt=`Roll ${st.rolls} at ${d}: +${g}`+(e.h?` (${e.h} from helpers)`:"")+(e.wp?" (1 from Willpower)":"");}
+      else{st.penalty++;txt=`Roll ${st.rolls} at ${d}: no successes. Next rolls +${st.penalty}`;cls="warn"}
+      if(e.dice)txt+=` [${e.dice.join(" ")}]`;
+      if(have()>=needNow()){st.ended="success";cls="good"}else if(st.rolls>=u.limit)st.ended="limit";
+    }else if(e.t==="botch"){
+      const d=Math.min(9,dNow());st.rolls++;st.minutes+=u.perRoll;st.sess+=u.perRoll;cls="botch";
+      txt=botch(`Roll ${st.rolls} at ${d}: botch`+(e.dice?` [${e.dice.join(" ")}]`:""));
+    }else if(e.t==="save"){st.pending=false;st.total=Math.max(0,st.total-1);st.wpSpent++;st.penalty++;txt=`Saved the botch: 1 Willpower, 1 success and a turn. Next rolls +${st.penalty}`}
+    else if(e.t==="collapse"){st.pending=false;st.ended="collapse";cls="botch";txt="Let the botch stand. The ritual collapses"}
+    else if(e.t==="interf"){st.interf++;st.needInterf=false;
+      if(e.ok&&st.interf<2){txt="Interference: Willpower roll held. No cost"}
+      else{cls="botch";txt=botch(st.interf>=2?"Second turn of interference: the ritual botches":"Interference: Willpower roll failed. The ritual botches")}}
+    else if(e.t==="stam"){const k=st.stamDone;const d=c.base+k+(st.stamPushed?3:0);st.stamDone++;st.stamPushed=false;
+      if(e.r==="pass")txt=`Stamina roll at ${d}: passed. Another hour`;
+      else if(e.r==="fail"){st.stamFailed=true;cls="warn";txt=`Stamina roll at ${d}: failed. Exhaustion sets in`}
+      else{st.needInterf=true;cls="botch";txt=`Stamina roll at ${d}: botched. That counts as interference`}}
+    else if(e.t==="push"){st.stamFailed=false;st.stamPushed=true;st.wpSpent++;txt="Spent Willpower to push on. Next Stamina roll +3"}
+    else if(e.t==="break"){st.wpSpent++;st.breaks++;st.sess=0;st.stamDone=0;st.stamPushed=false;st.needResume=true;txt=`Break ${st.breaks}: spent Willpower to hold the rite. Stamina clock reset`}
+    else if(e.t==="resume"){st.needResume=false;const d=c.base+Math.max(0,st.breaks-1);if(e.ok)txt=`Picked up again (Wits + Esoterica at ${d})`;else{st.ended="ruined";cls="botch";txt=`Couldn't pick it up again (Wits + Esoterica at ${d}). The process is ruined`}}
+    else if(e.t==="stop"){st.ended="stopped";txt="Called it off"}
+    st.rows.push({i,txt,cls});
+  });
+  st.diff=dNow();st.roll=Math.min(9,st.diff);st.thresh=Math.max(0,st.diff-9);st.needNow=needNow();st.have=have();
+  st.extra=Math.max(0,st.rolls-1);
+  const hours=Math.floor(st.sess/60);st.stamDue=Math.max(0,hours-c.stamina)-st.stamDone;st.stamDiff=c.base+st.stamDone+(st.stamPushed?3:0);
+  st.wpLeft=c.wpTemp-st.wpSpent;
+  return {u,st};
+}
+
+function render(){
+  const c=S.cfg;
+  FIELDS.forEach(f=>{const el=$(f);if(el.type==="checkbox")el.checked=!!c[f];else el.value=c[f]});
+  const {u,st}=replay();save();
+  $("tierLine").textContent=`${TIERS[u.tier][0]}: one roll every ${fmt(u.perRoll)}. Casting difficulty ${u.net?`${c.base} ${sg(u.net)} = `:""}${u.cast}${u.raw!==u.net?` (modifiers capped from ${sg(u.raw)})`:""}${u.abil?`, including ${sg(-u.abil)} from the Ability roll`:""}.`;
+  $("helpSummary").textContent=c.collab?`${c.collab} collaborator${c.collab>1?"s":""}`:(u.assist||u.cult)?[u.assist?`${u.assist} assistant${u.assist>1?"s":""}`:"",u.cult?`${u.cult} Cult dice`:""].filter(Boolean).join(", "):"none";
+  const chip=$("styleChip");chip.className="chip "+(c.style==="coin"?"good":c.style==="vulg"?"warn":"bad");chip.textContent={coin:"Coincidental",vulg:"Vulgar",vulgw:"Vulgar, witnessed"}[c.style];
+  $("sTotal").textContent=`${st.have}/${st.needNow}`;$("sDiff").textContent=st.roll;$("sRolls").textContent=`${st.rolls}/${u.limit}`;$("sPdx").textContent=st.extra;
+  const pct=Math.min(100,st.have/st.needNow*100);$("meter").querySelector("i").style.width=pct+"%";$("meter").classList.toggle("done",st.ended==="success");
+  // banner
+  let B="",k="";
+  const btn=(id,t,cls="")=>`<button type="button" class="${cls}" data-act="${id}">${t}</button>`;
+  if(st.ended==="success"){k="good";B=`The rite succeeds with ${st.have} successes${st.have>=st.needNow+3?", three or more over. You owe the mage a bonus":""}. The ${st.extra} extra Paradox point${st.extra===1?"":"s"} go away${c.style!=="coin"?", and the vulgar Effect earns 1 Paradox":""}.`}
+  else if(st.ended==="collapse"){k="bad";B=`The ritual collapses and every success is lost. The mage takes ${u.bp+st.extraAtBotch} Paradox (${u.bp} for the botch, ${st.extraAtBotch} extra from the rolls).`}
+  else if(st.ended==="disaster"){k="bad";B=`Disaster. The second botch ends the ritual, every success is lost, and the mage takes ${2*u.bp+st.extra} Paradox (${u.bp} for each botch, ${st.extra} extra from the rolls). Roll for a backlash right now.`}
+  else if(st.ended==="limit"){k="warn";B=`Out of rolls (Willpower + Arete = ${u.limit}). The mage has given this rite everything and it falls short at ${st.have} of ${st.needNow}.`}
+  else if(st.ended==="ruined"){k="bad";B="The break went wrong and the process is ruined. The mage has to start again from nothing."}
+  else if(st.ended==="stopped"){k="warn";B=`Called off at ${st.have} of ${st.needNow}. Every success is lost, but quitting costs no Paradox.`}
+  else if(st.pending){k="bad";B=`Botch! The rite is about to blow. Save it with one turn, one Willpower point and one success already rolled (you have ${st.total}), then carry on at +1. Or let it collapse for ${u.bp+st.extraAtBotch} Paradox.<div class="actions">${btn("save","Save it","primary")}${btn("collapse","Let it collapse","bad")}</div>`;
+    if(st.total<1)B=`Botch, and there's no success to spend on saving it. The ritual collapses for ${u.bp+st.extraAtBotch} Paradox.<div class="actions">${btn("collapse","Accept it","bad")}</div>`}
+  else if(st.needInterf){k="bad";B=`The Stamina botch counts as interference. Roll Willpower at difficulty 8.<div class="actions">${btn("iok","Held together","good")}${btn("ibad","Failed","bad")}</div>`}
+  else if(st.stamFailed){k="warn";B=`Exhaustion sets in. Call off the ritual, or spend a Willpower point to keep going (the next Stamina roll is +3).<div class="actions">${btn("push","Spend Willpower","primary")}${btn("stop","Call it off")}</div>`}
+  else if(st.needResume){k="warn";B=`On a break. To pick up again, roll Wits + Esoterica (or Technology) at difficulty ${c.base+Math.max(0,st.breaks-1)}, no modifiers. The work area must stay undisturbed, and no more than 48 hours can pass.<div class="actions">${btn("rok","Picked it up","good")}${btn("rbad","Failed","bad")}</div>`}
+  $("banner").innerHTML=B?`<div class="banner ${k}">${B}</div>`:"";
+  const blocked=!!(st.ended||st.pending||st.needInterf||st.stamFailed||st.needResume);
+  $("actionsBox").hidden=!!st.ended;
+  $("actionsBox").querySelectorAll("button,input").forEach(el=>el.disabled=blocked);
+  $("brk").hidden=u.tier!=="great";
+  // lines
+  const L=[["Casting difficulty",`${u.cast}`],["Failed-roll penalty",st.penalty?`+${st.penalty}`:"none"]];
+  if(st.thresh)L.push(["Past 9",`rolls at 9, +${st.thresh} success${st.thresh>1?"es":""} needed`]);
+  if(u.assist)L.push(["Assistants",st.assistLost?"lost to the botch":`+${u.assist} automatic`]);
+  L.push(["Time so far",fmt(st.minutes)||"0 min"]);
+  L.push(["Willpower left",`${st.wpLeft} of ${c.wpTemp}`]);
+  L.push(["Paradox on a botch",`${u.bp} + ${st.extra} extra = ${u.bp+st.extra}`]);
+  L.push(["Paradox on success",c.style==="coin"?"0":"1"]);
+  $("lines").innerHTML=L.map(([a,b])=>`<div class="line"><span>${a}</span><span>${b}</span></div>`).join("")+(st.wpLeft<0?`<div class="note bad" style="margin-top:6px">That's more Willpower than the mage had.</div>`:"")+(c.collab&&!st.ended?`<div class="note" style="margin-top:6px">If any caster botches, every participant suffers the Paradox.</div>`:"");
+  // stamina
+  const free=c.stamina;const hrs=st.sess/60;
+  $("stamLines").innerHTML=[["This session",fmt(st.sess)||"0 min"],["Free hours",`${free} (one per Stamina dot)`],["Stamina rolls made",`${st.stamDone}`]].map(([a,b])=>`<div class="line"><span>${a}</span><span>${b}</span></div>`).join("");
+  let sb="";
+  if(!st.ended&&!st.stamFailed&&!st.needInterf&&st.stamDue>0)sb=`<div class="banner warn">Stamina roll due${st.stamDue>1?` (${st.stamDue} hours' worth)`:""}: roll Stamina at difficulty ${st.stamDiff}.<div class="actions">${btn("spass","Passed","good")}${btn("sfail","Failed")}${btn("sbotch","Botched","bad")}</div></div>`;
+  else if(!st.ended)sb=`<p class="hint">${hrs<free?`${fmt(Math.round((free-hrs)*60))} until the first Stamina roll.`:"Stamina rolls come once an hour from here."}${u.tier==="great"?" A break resets the clock.":""}</p>`;
+  $("stamBox").innerHTML=sb;
+  // log
+  $("log").innerHTML=st.rows.length?st.rows.slice().reverse().map(r=>`<div class="ev ${r.cls}"><span class="k">${r.i+1}</span><span>${r.txt}</span><span></span></div>`).join(""):`<p class="hint">Nothing logged yet. Roll Arete at difficulty ${st.roll} and log the successes.</p>`;
+  $("undo").disabled=!S.log.length;
+}
+
+document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;
+  const a=b.dataset.act;const M={save:{t:"save"},collapse:{t:"collapse"},iok:{t:"interf",ok:true},ibad:{t:"interf",ok:false},push:{t:"push"},stop:{t:"stop"},rok:{t:"resume",ok:true},rbad:{t:"resume",ok:false},spass:{t:"stam",r:"pass"},sfail:{t:"stam",r:"fail"},sbotch:{t:"stam",r:"botch"}};
+  if(M[a]){S.log.push(M[a]);render()}});
+FIELDS.forEach(f=>$(f).addEventListener("input",e=>{const el=e.target;let v=el.type==="checkbox"?el.checked:el.value;if(NUM.has(f)){v=parseInt(v,10);if(isNaN(v))return;}S.cfg[f]=v;render()}));
+const resetEntry=()=>{$("eS").value=0;$("eH").value=0;$("wpAuto").checked=false};
+$("addRoll").addEventListener("click",()=>{const e={t:"roll",s:Math.max(0,+$("eS").value||0),h:Math.max(0,+$("eH").value||0)};if($("wpAuto").checked)e.wp=true;S.log.push(e);resetEntry();$("dice").innerHTML="";render()});
+$("addBotch").addEventListener("click",()=>{S.log.push({t:"botch"});resetEntry();$("dice").innerHTML="";render()});
+$("rollDice").addEventListener("click",()=>{
+  const {u,st}=replay();const n=Math.max(1,S.cfg.arete)+u.cult;const r=[];
+  for(let i=0;i<n;i++){const a=new Uint32Array(1);crypto.getRandomValues(a);r.push(a[0]%10+1)}
+  const hits=r.filter(x=>x>=st.roll).length,ones=r.filter(x=>x===1).length;const wp=$("wpAuto").checked;
+  $("dice").innerHTML=r.map(x=>`<span class="die ${x>=st.roll?"s":x===1?"o":""}">${x}</span>`).join("");
+  if(hits===0&&ones>0&&!wp)S.log.push({t:"botch",dice:r});
+  else{const e={t:"roll",s:Math.max(0,hits-ones),h:Math.max(0,+$("eH").value||0),dice:r};if(wp)e.wp=true;S.log.push(e)}
+  resetEntry();render()});
+$("interf").addEventListener("click",()=>{
+  const {st}=replay();if(st.interf>=1){S.log.push({t:"interf",ok:false});render();return}
+  $("banner").innerHTML=`<div class="banner bad">Interference! Roll Willpower at difficulty 8, or the whole thing botches. A second turn of interference botches it anyway.<div class="actions"><button type="button" class="good" data-act="iok">Held together</button><button type="button" class="bad" data-act="ibad">Failed</button></div></div>`});
+$("brk").addEventListener("click",()=>{S.log.push({t:"break"});render()});
+$("stop").addEventListener("click",()=>{S.log.push({t:"stop"});render()});
+$("undo").addEventListener("click",()=>{S.log.pop();$("dice").innerHTML="";render()});
+$("reset").addEventListener("click",()=>{S={cfg:blankCfg(),log:[]};$("dice").innerHTML="";render()});
+$("example").addEventListener("click",()=>{S=example();$("dice").innerHTML="";render()});
+$("copy").addEventListener("click",async()=>{const {u,st}=replay();const c=S.cfg;
+  const state={success:"Succeeded",collapse:"Collapsed",disaster:"Disaster",limit:"Out of rolls",ruined:"Ruined",stopped:"Called off"}[st.ended]||(st.pending?"Botched, waiting on a save":"In progress");
+  const t=[`**${c.name||"Unnamed ritual"}** (${TIERS[u.tier][0]})`,`${state}: ${st.have}/${st.needNow} successes after ${st.rolls}/${u.limit} rolls`,`Next roll at ${st.roll}${st.thresh?` (+${st.thresh} threshold)`:""} · ${fmt(st.minutes)||"0 min"} so far · Willpower left ${st.wpLeft}`,`Paradox at risk: ${u.bp} + ${st.extra} extra on a botch`].join("\n");
+  const b=$("copy");try{await navigator.clipboard.writeText(t);b.textContent="Copied"}catch(e){b.textContent="Couldn't copy"}setTimeout(()=>b.textContent="Copy summary",1600)});
+render();
+})();
+</script>
+
+<style>
+.nmt-home{position:fixed;z-index:9999;right:max(14px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));display:inline-flex;align-items:center;gap:7px;padding:9px 15px 9px 12px;border-radius:999px;background:#7b3d86;color:#fff;font:600 14px/1 system-ui,-apple-system,"Segoe UI",sans-serif;text-decoration:none;box-shadow:0 3px 12px rgba(0,0,0,.3);transition:transform .15s,background .15s}
+.nmt-home:hover,.nmt-home:focus-visible{background:#5f2c69;transform:translateY(-1px)}
+.nmt-home:focus-visible{outline:3px solid #e3b765;outline-offset:2px}
+.nmt-home svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-color-scheme:dark){.nmt-home{background:#cf97d9;color:#1d1b24}.nmt-home:hover,.nmt-home:focus-visible{background:#e0b6e7}}
+@media print{.nmt-home{display:none}}
+body{padding-bottom:max(72px,var(--nmt-pad,0px))}
+</style>
+<a class="nmt-home" href="../" title="Back to Neffable Mage Tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>All tools</a>
+</body>
+</html>
