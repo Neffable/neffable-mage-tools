@@ -1255,7 +1255,15 @@ mark{background:var(--accent-soft);color:var(--fg);padding:0 2px;border-radius:2
 })();
 </script>
 
-<style>.nmt-home{display:none;position:fixed;z-index:9999;right:12px;bottom:12px;padding:8px 14px;border-radius:999px;background:#1d1b24;color:#fff;font:600 14px/1 system-ui,sans-serif;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.35)}
-.in-discord .nmt-home{display:block}</style><a class="nmt-home" href="../">&#8962; All tools</a>
+<style>
+.nmt-home{position:fixed;z-index:9999;right:max(14px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));display:inline-flex;align-items:center;gap:7px;padding:9px 15px 9px 12px;border-radius:999px;background:#7b3d86;color:#fff;font:600 14px/1 system-ui,-apple-system,"Segoe UI",sans-serif;text-decoration:none;box-shadow:0 3px 12px rgba(0,0,0,.3);transition:transform .15s,background .15s}
+.nmt-home:hover,.nmt-home:focus-visible{background:#5f2c69;transform:translateY(-1px)}
+.nmt-home:focus-visible{outline:3px solid #e3b765;outline-offset:2px}
+.nmt-home svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-color-scheme:dark){.nmt-home{background:#cf97d9;color:#1d1b24}.nmt-home:hover,.nmt-home:focus-visible{background:#e0b6e7}}
+@media print{.nmt-home{display:none}}
+body{padding-bottom:max(72px,var(--nmt-pad,0px))}
+</style>
+<a class="nmt-home" href="../" title="Back to Neffable Mage Tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>All tools</a>
 </body>
 </html>
