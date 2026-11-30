@@ -332,5 +332,34 @@ render();
 body{padding-bottom:max(72px,var(--nmt-pad,0px))}
 </style>
 <a class="nmt-home" href="../" title="Back to Neffable Mage Tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>All tools</a>
+<style>
+.nmt-ask{position:fixed;z-index:9999;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 50px);display:inline-flex;align-items:center;gap:7px;padding:8px 14px 8px 11px;border-radius:999px;background:#fff;color:#6a3274;border:2px solid #7b3d86;font:600 14px/1 system-ui,-apple-system,"Segoe UI",sans-serif;text-decoration:none;box-shadow:0 3px 12px rgba(0,0,0,.25);transition:transform .15s,background .15s}
+.nmt-ask.solo{bottom:max(14px,env(safe-area-inset-bottom,0px))}
+.nmt-ask:hover,.nmt-ask:focus-visible{background:#f4e9f6;transform:translateY(-1px)}
+.nmt-ask:focus-visible{outline:3px solid #e3b765;outline-offset:2px}
+.nmt-ask svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-color-scheme:dark){.nmt-ask{background:#1d1b24;color:#e0b6e7;border-color:#cf97d9}.nmt-ask:hover,.nmt-ask:focus-visible{background:#2b2633}}
+@media print{.nmt-ask{display:none}}
+body{padding-bottom:max(122px,var(--nmt-pad,0px))}
+</style>
+<a class="nmt-ask" href="https://claude.ai/artifact/Ri4Y8fRetVsmWqssDKXRea" target="_blank" rel="noopener" title="Ask a rules question (opens a small chat window; needs a free Claude account)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M9 10h6"/></svg>Ask the Guide</a>
+<script>
+(function(){
+  var a = document.currentScript.previousElementSibling;
+  a.addEventListener("click", function(e){
+    var url = a.href;
+    if (document.documentElement.classList.contains("in-discord")) {
+      e.preventDefault();
+      try { window.discordSdk.commands.openExternalLink({url: url}); } catch (err) { window.open(url, "_blank", "noopener"); }
+      return;
+    }
+    var w = 440, h = Math.min(760, (screen.availHeight || 800) - 60);
+    var left = (window.screenX || 0) + Math.max(0, (window.outerWidth || w) - w - 24);
+    var top = (window.screenY || 0) + 40;
+    var pop = window.open(url, "neffable-ask-guide", "popup,width=" + w + ",height=" + h + ",left=" + left + ",top=" + top);
+    if (pop) { e.preventDefault(); try { pop.focus(); } catch (err) {} }
+  });
+})();
+</script>
 </body>
 </html>
