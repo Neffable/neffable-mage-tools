@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spell Book</title>
+<meta name="description" content="Save each mage's favourite Effects with Spheres, difficulty and successes worked out, then add tonight's modifiers and roll.">
+<meta name="theme-color" content="#7b3d86">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Neffable Mage Tools">
+<meta property="og:title" content="Spell Book">
+<meta property="og:description" content="Save each mage's favourite Effects with Spheres, difficulty and successes worked out, then add tonight's modifiers and roll.">
+<meta property="og:url" content="https://neffable.github.io/neffable-mage-tools/spellbook/">
+<meta property="og:image" content="https://neffable.github.io/neffable-mage-tools/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon.png">
+<script>
+/* Discord Activity support. Outside Discord this does nothing.
+   Discord opens Activities with frame_id in the address; it is carried along on links between tools. */
+(function(){
+  var CLIENT_ID = "1576439111961542676";
+  var q = new URLSearchParams(location.search);
+  if (!q.has("frame_id")) return;
+  document.documentElement.classList.add("in-discord");
+  document.addEventListener("click", function(e){
+    var a = e.target.closest && e.target.closest("a[href]");
+    if (!a || a.getAttribute("href").charAt(0) === "#") return;
+    var u = new URL(a.href, location.href);
+    if (u.origin !== location.origin) return;
+    if (!u.searchParams.has("frame_id")) { q.forEach(function(v,k){ u.searchParams.set(k,v); }); a.href = u.toString(); }
+  }, true);
+  var s = document.createElement("script");
+  s.src = "../discord-sdk.js";
+  s.onload = function(){
+    try { var sdk = new window.DiscordSDK(CLIENT_ID); sdk.ready().then(function(){ window.discordSdk = sdk; }).catch(function(e){ console.warn("Discord handshake failed", e); }); }
+    catch(e) { console.warn("Discord SDK error", e); }
+  };
+  document.head.appendChild(s);
+})();
+</script>
+<style>
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:500 700;font-display:swap;src:url(../fonts/fraunces-normal-500-700.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:400 600;font-display:swap;src:url(../fonts/inter-normal-400-500-600.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/jetbrains-mono-normal-500.woff2) format("woff2")}
+
+/* Layout: inputs on the left, the worked result on the right; stacks on phones. */
+:root{
+  --bg:#eef0f5; --surface:#ffffff; --ink:#1b1e2b; --muted:#5d6378; --line:#d6d9e4;
+  --brass:#8f6516; --brass-soft:#f3e7cc; --good:#2f7a4c; --warn:#a35d10; --bad:#b0322f;
+  --chip-good:#dcefe3; --chip-warn:#f8e6cf; --chip-bad:#f6dcdb;
+  --display:"Fraunces", Georgia, "Times New Roman", serif;
+  --body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12141c; --surface:#1b1e29; --ink:#e7e8ef; --muted:#9aa0b5; --line:#2e3242;
+  --brass:#e0b45a; --brass-soft:#3a3020; --good:#6fca93; --warn:#f0a95a; --bad:#f08a86;
+  --chip-good:#1f3a2a; --chip-warn:#3d2c17; --chip-bad:#432221; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12141c; --surface:#1b1e29; --ink:#e7e8ef; --muted:#9aa0b5; --line:#2e3242;
+  --brass:#e0b45a; --brass-soft:#3a3020; --good:#6fca93; --warn:#f0a95a; --bad:#f08a86;
+  --chip-good:#1f3a2a; --chip-warn:#3d2c17; --chip-bad:#432221; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;font-weight:700}
+h1{font-size:1.9rem;letter-spacing:-.01em}
+h2{font-size:1.15rem}
+h3{font-size:.78rem;font-family:var(--body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+p{margin:0}
+.lede{color:var(--muted);max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:500 14px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer}
+button:hover{border-color:var(--brass)}
+button.primary{background:var(--brass);border-color:var(--brass);color:var(--surface)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+input,select{font:14px var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 9px;width:100%;min-width:0}
+input[type=checkbox]{width:auto;accent-color:var(--brass)}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:18px;min-width:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.fields .full{grid-column:1/-1}
+@media (max-width:460px){.fields{grid-template-columns:minmax(0,1fr)}}
+label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted);font-weight:500}
+label.check{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:.88rem}
+.hint{font-size:.8rem;color:var(--muted)}
+/* Spheres */
+.spheres{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 14px}
+.sph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0}
+.sph .n{font-size:.9rem}
+.sph.top .n{font-weight:600;color:var(--brass)}
+.dots{display:flex;gap:3px}
+.dot{width:22px;height:22px;border-radius:50%;padding:0;border:1.5px solid var(--muted);background:transparent}
+.dot.on{background:var(--brass);border-color:var(--brass)}
+/* Modifiers */
+.mods{display:flex;flex-direction:column;gap:12px}
+.modgroup{display:flex;flex-direction:column;gap:6px}
+.mod{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:10px;align-items:center;font-size:.88rem}
+.mod select,.mod input{padding:5px 7px}
+.mod.active span{color:var(--brass);font-weight:600}
+.modtotal{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.88rem;border-top:1px solid var(--line);padding-top:10px}
+.modtotal b{font-family:var(--mono)}
+details>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"+";font-family:var(--mono);color:var(--muted)}
+details[open]>summary::after{content:"\2212"}
+details[open]>summary{margin-bottom:12px}
+/* Buckets */
+.buckets{display:flex;flex-direction:column;gap:10px}
+.bucket{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+.bucket .bn{font-weight:600}
+.bucket .bd{grid-column:1/2;font-size:.8rem;color:var(--muted)}
+.bucket.off{opacity:.5}
+.step{display:flex;align-items:center;gap:6px;grid-row:1/3;grid-column:2}
+.step button{width:34px;height:34px;padding:0;font:600 1.05rem var(--mono)}
+.step output{min-width:2ch;text-align:center;font:500 1.1rem var(--mono);font-variant-numeric:tabular-nums}
+/* Result */
+.result{position:sticky;top:12px}
+@media (max-width:860px){.result{position:static}}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:var(--bg);min-width:0}
+.stat b{display:block;font:500 1.6rem var(--mono);font-variant-numeric:tabular-nums;line-height:1.2}
+.stat span{font-size:.75rem;color:var(--muted)}
+.stat.hero{background:var(--brass-soft);border-color:var(--brass)}
+.stat.hero b{color:var(--brass)}
+@media (max-width:420px){.big{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.big .stat.hero{grid-column:1/-1}}
+.lines{display:flex;flex-direction:column;font-size:.88rem}
+.line{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.line:last-child{border-bottom:0}
+.line span:last-child{text-align:right;font-weight:500}
+.notes{display:flex;flex-direction:column;gap:6px;font-size:.85rem}
+.note{padding:7px 10px;border-radius:7px;background:var(--brass-soft)}
+.note.bad{background:var(--chip-bad);color:var(--bad)}
+.note.good{background:var(--chip-good);color:var(--good)}
+.chip{display:inline-block;font:600 .75rem var(--body);padding:3px 9px;border-radius:99px;letter-spacing:.03em}
+.chip.good{background:var(--chip-good);color:var(--good)}
+.chip.warn{background:var(--chip-warn);color:var(--warn)}
+.chip.bad{background:var(--chip-bad);color:var(--bad)}
+.dice{display:flex;flex-wrap:wrap;gap:5px}
+.die{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;font:500 .9rem var(--mono);border:1px solid var(--line);background:var(--bg)}
+.die.s{background:var(--chip-good);color:var(--good);border-color:transparent}
+.die.o{background:var(--chip-bad);color:var(--bad);border-color:transparent}
+.rollrow{display:grid;grid-template-columns:120px auto;gap:10px;align-items:end}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip.sph{background:var(--brass-soft);color:var(--brass);font-family:var(--mono);font-weight:500}
+.note a{color:inherit;font-weight:600}
+.flow{display:flex;flex-direction:column;gap:8px;counter-reset:st}
+.fs{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;font-size:.9rem}
+.fs::before{counter-increment:st;content:counter(st);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--brass-soft);color:var(--brass);font:600 .8rem var(--mono)}
+.fs.bad::before{background:var(--chip-bad);color:var(--bad)}
+.fs.good::before{background:var(--chip-good);color:var(--good)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{border-radius:99px;padding:6px 12px}
+.tabs button[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:var(--surface)}
+</style>
+</head>
+<body>
+
+<style>
+.list{display:flex;flex-direction:column;gap:8px}
+.card{display:flex;flex-direction:column;gap:6px;text-align:left;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+.card:hover{border-color:var(--brass)}
+.card[aria-current="true"]{border-color:var(--brass);box-shadow:0 0 0 2px var(--brass-soft)}
+.card .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.card b{font:600 1rem var(--display)}
+.card .who{font-size:.78rem;color:var(--muted)}
+.card .meta{font:500 .78rem var(--mono);color:var(--muted)}
+.empty{padding:18px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:.9rem;text-align:center}
+.sphgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (max-width:460px){.sphgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+textarea{font:inherit;font-size:.9rem;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:70px;resize:vertical;width:100%}
+.danger{color:var(--bad)}
+.filters{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px}
+@media (max-width:460px){.filters{grid-template-columns:1fr}}
+</style>
+<div class="wrap">
+  <header class="bar" style="justify-content:space-between">
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <h1>Spell Book</h1>
+      <p class="lede">Save each mage's favourite Effects once, with their Spheres, difficulty and successes worked out. At the table, pick one, add what's different tonight, and roll.</p>
+    </div>
+    <div class="bar"><button id="new" class="primary" type="button">New spell</button><button id="export" type="button">Save to a file</button><button id="importB" type="button">Load a file</button><input id="importF" type="file" accept=".json,application/json" hidden></div>
+  </header>
+  <p class="hint" id="msg" role="status"></p>
+  <div class="grid">
+    <div class="col">
+      <section class="panel" aria-labelledby="h-list">
+        <h2 id="h-list">The book</h2>
+        <div class="filters"><label>Search<input id="q" type="search" placeholder="Name, Sphere or note"></label><label>Mage<select id="who"></select></label></div>
+        <div class="list" id="list"></div>
+        <p class="hint">Saved on this device only. Use "Save to a file" to back it up or move it to another device.</p>
+      </section>
+    </div>
+    <div class="col" id="detail">
+      <section class="panel" aria-labelledby="h-spell">
+        <div class="bar" style="justify-content:space-between"><h2 id="h-spell">The spell</h2><span class="chip" id="lookChip"></span></div>
+        <div class="fields">
+          <label class="full">Name<input id="f-name" placeholder="e.g. Jinx's Bad Day"></label>
+          <label>Mage<input id="f-caster" placeholder="e.g. Jinx" list="casters"></label>
+          <label>How it looks<select id="f-look"><option value="coin">Coincidental</option><option value="vulg">Vulgar</option></select></label>
+        </div>
+        <h3 style="margin:12px 0 6px">Spheres</h3>
+        <div class="sphgrid" id="sphs"></div>
+        <div class="fields" style="margin-top:12px">
+          <label>Successes needed<input id="f-need" type="number" min="1" max="60" inputmode="numeric"></label>
+          <label>Standing modifiers (net)<select id="f-mod"></select></label>
+          <label class="full">Fixed base difficulty (leave at "None" unless the target's Willpower sets it)<select id="f-base"></select></label>
+          <label class="full">Focus and instruments<input id="f-focus" placeholder="e.g. Tarot deck, a muttered rhyme"></label>
+          <label class="full">What it does<textarea id="f-desc" placeholder="How the successes break down, what happens, any rulings"></textarea></label>
+        </div>
+        <datalist id="casters"></datalist>
+        <div class="bar" style="margin-top:10px"><button id="copy" type="button">Copy for Discord</button><button id="dup" type="button">Duplicate</button><button id="del" type="button" class="danger">Delete</button></div>
+      </section>
+      <section class="panel result" aria-labelledby="h-roll" aria-live="polite">
+        <h2 id="h-roll">Cast it</h2>
+        <div class="big">
+          <div class="stat"><b id="rDiff">6</b><span>Roll at difficulty</span></div>
+          <div class="stat hero"><b id="rNeed">2</b><span>Successes needed</span></div>
+          <div class="stat"><b id="rPar">0</b><span>Paradox if it works</span></div>
+        </div>
+        <p class="hint" id="diffLine"></p>
+        <details id="rollBox"><summary>Tonight's circumstances and the dice</summary>
+          <div class="fields" style="margin-top:10px">
+            <label>Arete dice<input id="r-arete" type="number" min="1" max="10" inputmode="numeric"></label>
+            <label>Situational modifiers<select id="r-mod"></select></label>
+            <label>Quintessence spent<input id="r-q" type="number" min="0" max="10" inputmode="numeric"></label>
+            <label class="check" style="align-self:end"><input type="checkbox" id="r-wp"> Spend Willpower (1 automatic success)</label>
+            <label class="check full"><input type="checkbox" id="r-wit"> Sleepers are watching</label>
+          </div>
+          <div class="bar" style="margin-top:10px"><button id="roll" class="primary" type="button">Roll</button></div>
+          <div class="dice" id="dice" style="margin-top:10px"></div>
+        </details>
+        <div class="notes" id="notes"></div>
+      </section>
+    </div>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const SPH=["Correspondence","Entropy","Forces","Life","Matter","Mind","Prime","Spirit","Time"];
+const KEY="neffable-spellbook";
+const sg=n=>n>0?"+"+n:n<0?"−"+(-n):"0";
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const SEED=()=>[
+ {id:uid(),name:"Bad Day",caster:"Jinx",sp:{Entropy:2},look:"coin",need:2,mod:0,base:0,focus:"Tarot deck",desc:"A target trips on a crack in the pavement at just the wrong moment. Two successes because it's aimed at another person."},
+ {id:uid(),name:"You Didn't See Me",caster:"Nix",sp:{Mind:4},look:"coin",need:4,mod:0,base:7,focus:"A long, steady stare",desc:"Forces a bouncer (Willpower 4) to wave her through. Unwilling, so the difficulty is Willpower 4 + 3. Forcing takes 1 success per Willpower dot."},
+ {id:uid(),name:"Everywhere at Once",caster:"Mo",sp:{Correspondence:4,Mind:2},look:"vulg",need:12,mod:0,base:0,focus:"",desc:"Mo splits into three selves across the city, each acting on its own: 5 for the distance, 3 for the selves, 1 for Mind 1 and 3 to act independently. That's a ritual."}
+];
+let book=[],cur=null,R={arete:3,mod:0,q:0,wp:false,wit:false,open:false},flt={q:"",who:""};
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&Array.isArray(v.book)){book=v.book;cur=v.cur;Object.assign(R,v.R||{})}}catch(e){}
+if(!book.length&&!(()=>{try{return localStorage.getItem(KEY)}catch(e){return null}})())book=SEED();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({book,cur,R}))}catch(e){}};
+const spell=()=>book.find(s=>s.id===cur);
+$("f-mod").innerHTML=$("r-mod").innerHTML=[-3,-2,-1,0,1,2,3].map(n=>`<option value="${n}">${sg(n)}</option>`).join("");
+$("f-base").innerHTML=`<option value="0">None: highest Sphere + 3 or 4</option>`+[3,4,5,6,7,8,9,10,11,12,13,14,15].map(n=>`<option value="${n}">${n}</option>`).join("");
+$("sphs").innerHTML=SPH.map(s=>`<label>${s}<select data-s="${s}">${[0,1,2,3,4,5].map(n=>`<option value="${n}">${n||"—"}</option>`).join("")}</select></label>`).join("");
+function calc(s,tonight=true){const top=Math.max(0,...SPH.map(k=>+(s.sp[k]||0)));const vul=s.look==="vulg";
+ const base=+s.base||(top+(vul?4:3));const raw=(+s.mod||0)+(tonight?(+R.mod||0)-(+R.q||0):0);const net=Math.max(-3,Math.min(3,raw));
+ const d=Math.max(3,base+net);const thresh=Math.max(0,d-9);const need=(+s.need||1)+thresh;
+ const pOk=vul?1:0;const pB=vul?(tonight&&R.wit?2+2*top:1+top):top;return {top,base,net,raw,d,thresh,need,pOk,pB,vul}}
+function renderList(){const q=flt.q.toLowerCase();const casters=[...new Set(book.map(s=>s.caster).filter(Boolean))].sort();
+ $("who").innerHTML=`<option value="">Everyone</option>`+casters.map(c=>`<option ${c===flt.who?"selected":""}>${esc(c)}</option>`).join("");
+ $("casters").innerHTML=casters.map(c=>`<option value="${esc(c)}">`).join("");
+ const rows=book.filter(s=>(!flt.who||s.caster===flt.who)&&(!q||[s.name,s.caster,s.focus,s.desc,...Object.keys(s.sp).filter(k=>s.sp[k])].join(" ").toLowerCase().includes(q)));
+ $("list").innerHTML=rows.length?rows.map(s=>{const c=calc(s,false);const sp=SPH.filter(k=>s.sp[k]).map(k=>`${k} ${s.sp[k]}`).join(" / ")||"No Spheres yet";
+  return `<button class="card" type="button" data-id="${s.id}" aria-current="${s.id===cur}"><span class="top"><b>${esc(s.name||"Untitled spell")}</b><span class="who">${esc(s.caster)}</span></span><span class="meta">${sp}</span><span class="meta">${c.vul?"Vulgar":"Coincidental"} · difficulty ${Math.min(9,c.d)} · ${c.need} success${c.need>1?"es":""}</span></button>`}).join(""):`<div class="empty">${book.length?"Nothing matches.":"The book is empty. Press New spell to start one."}</div>`}
+function renderSpell(){const s=spell();$("detail").hidden=!s;if(!s)return;
+ $("f-name").value=s.name;$("f-caster").value=s.caster;$("f-look").value=s.look;$("f-need").value=s.need;$("f-mod").value=s.mod;$("f-base").value=s.base||0;$("f-focus").value=s.focus;$("f-desc").value=s.desc;
+ document.querySelectorAll("[data-s]").forEach(e=>e.value=s.sp[e.dataset.s]||0);
+ $("r-arete").value=R.arete;$("r-mod").value=R.mod;$("r-q").value=R.q;$("r-wp").checked=R.wp;$("r-wit").checked=R.wit;renderCalc()}
+function renderCalc(){const s=spell();if(!s)return;const c=calc(s);
+ $("lookChip").textContent=c.vul?"Vulgar":"Coincidental";$("lookChip").className="chip "+(c.vul?"bad":"good");
+ $("rDiff").textContent=Math.min(9,c.d);$("rNeed").textContent=c.need;$("rPar").textContent=c.pOk;
+ const bl=+s.base?`Fixed base ${c.base}`:`Sphere ${c.top} + ${c.vul?4:3} (${c.vul?"vulgar":"coincidental"})`;
+ $("diffLine").textContent=`${bl}${c.net?` ${sg(c.net)} modifiers`:""}${c.net||!+s.base?` = ${c.d}`:""}${c.d>9?`, rolls at 9 with ${c.thresh} more success${c.thresh>1?"es":""} needed`:""}.${c.raw!==c.net?` Modifiers come to ${sg(c.raw)}, capped at ${sg(c.net)}.`:""} Paradox on a botch: ${c.pB}.`;
+ const N=[];if(!c.top)N.push(["bad","Give it at least one Sphere."]);
+ if(c.need>5)N.push(["",`${c.need} successes is a ritual: keep rolling turn after turn. Track it in the <a href="../rituals/" target="_blank" rel="noopener">Ritual Tracker</a>.`]);
+ if(+s.base)N.push(["","A fixed base difficulty (like a target's Willpower) sits outside the ±3 cap. Modifiers still apply on top."]);
+ $("notes").innerHTML=N.map(n=>`<p class="note ${n[0]}">${n[1]}</p>`).join("")+($("notes").dataset.roll||"")}
+function render(){renderList();renderSpell();save()}
+$("list").addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(!b)return;cur=b.dataset.id;$("dice").innerHTML="";$("notes").dataset.roll="";render();if(innerWidth<860)$("detail").scrollIntoView({behavior:"smooth",block:"start"})});
+const upd=(k,v)=>{const s=spell();if(!s)return;s[k]=v;save();renderList();renderCalc()};
+[["f-name","name"],["f-caster","caster"],["f-focus","focus"],["f-desc","desc"]].forEach(([id,k])=>$(id).addEventListener("input",e=>upd(k,e.target.value)));
+$("f-look").addEventListener("input",e=>upd("look",e.target.value));
+$("f-need").addEventListener("input",e=>upd("need",Math.max(1,+e.target.value||1)));
+$("f-mod").addEventListener("input",e=>upd("mod",+e.target.value));
+$("f-base").addEventListener("input",e=>upd("base",+e.target.value));
+$("sphs").addEventListener("input",e=>{const s=spell();if(!s||!e.target.dataset.s)return;s.sp[e.target.dataset.s]=+e.target.value;save();renderList();renderCalc()});
+[["r-arete","arete"],["r-mod","mod"],["r-q","q"]].forEach(([id,k])=>$(id).addEventListener("input",e=>{R[k]=+e.target.value||0;save();renderList();renderCalc()}));
+[["r-wp","wp"],["r-wit","wit"]].forEach(([id,k])=>$(id).addEventListener("input",e=>{R[k]=e.target.checked;save();renderCalc()}));
+$("q").addEventListener("input",e=>{flt.q=e.target.value;renderList()});
+$("who").addEventListener("input",e=>{flt.who=e.target.value;renderList()});
+$("new").addEventListener("click",()=>{const s={id:uid(),name:"",caster:flt.who||"",sp:{},look:"coin",need:1,mod:0,base:0,focus:"",desc:""};book.unshift(s);cur=s.id;flt.q="";$("q").value="";render();$("f-name").focus()});
+$("dup").addEventListener("click",()=>{const s=spell();if(!s)return;const c=JSON.parse(JSON.stringify(s));c.id=uid();c.name=(s.name||"Untitled spell")+" (copy)";book.splice(book.indexOf(s)+1,0,c);cur=c.id;render()});
+let delArm=0;$("del").addEventListener("click",()=>{const s=spell();if(!s)return;if(Date.now()-delArm>3000){delArm=Date.now();$("del").textContent="Press again to delete";setTimeout(()=>$("del").textContent="Delete",3000);return}
+ const i=book.indexOf(s);book.splice(i,1);cur=(book[i]||book[i-1]||{}).id||null;$("del").textContent="Delete";delArm=0;render()});
+$("roll").addEventListener("click",()=>{const s=spell();if(!s)return;const c=calc(s);const d=Math.min(9,c.d);const n=Math.max(1,+R.arete||1);
+ const dice=Array.from({length:n},()=>1+Math.floor(Math.random()*10));const hits=dice.filter(x=>x>=d).length,ones=dice.filter(x=>x===1).length;
+ const net=Math.max(0,hits-ones)+(R.wp?1:0);const botch=!hits&&ones>0&&!R.wp;
+ $("dice").innerHTML=dice.map(x=>`<span class="die ${x>=d?"s":x===1?"o":""}">${x}</span>`).join("")+(R.wp?`<span class="die s" title="Willpower">W</span>`:"");
+ let out;if(botch)out=["bad",`Botch! ${ones} one${ones>1?"s":""} and no successes. The spell fails and the mage takes ${c.pB} Paradox.`];
+ else if(net>=c.need)out=["good",`${net} success${net>1?"es":""}: it works.${c.pOk?` Take ${c.pOk} Paradox for the vulgar Effect.`:""}${net>c.need?` ${net-c.need} spare to put into Targets, Damage or Duration.`:""}`];
+ else if(c.need>5)out=["",`${net} success${net===1?"":"es"} toward ${c.need}. Log it in the Ritual Tracker and roll again next turn.`];
+ else out=["bad",`${net} success${net===1?"":"es"}, ${c.need} needed. It falls short.`];
+ $("notes").dataset.roll=`<p class="note ${out[0]}">${out[1]}</p>`;renderCalc()});
+$("rollBox").addEventListener("toggle",e=>{R.open=e.target.open;save()});
+$("copy").addEventListener("click",async()=>{const s=spell();if(!s)return;const c=calc(s);
+ const t=[`**${s.name||"Untitled spell"}**${s.caster?` (${s.caster})`:""}`,`${SPH.filter(k=>s.sp[k]).map(k=>`${k} ${s.sp[k]}`).join(" / ")} · ${c.vul?"Vulgar":"Coincidental"}`,`Difficulty ${Math.min(9,c.d)}${c.thresh?` (+${c.thresh} threshold)`:""} · ${c.need} successes · Paradox ${c.pOk} (botch ${c.pB})`,s.focus?`Focus: ${s.focus}`:"",s.desc].filter(Boolean).join("\n");
+ const b=$("copy");try{await navigator.clipboard.writeText(t);b.textContent="Copied"}catch(e){b.textContent="Couldn't copy"}setTimeout(()=>b.textContent="Copy for Discord",1600)});
+let DL=null;try{window.claude&&claude.use&&claude.use("downloads").then(d=>{DL=d}).catch(()=>{})}catch(e){}
+$("export").addEventListener("click",async()=>{const data=JSON.stringify({spellbook:1,book},null,1);const ok=`Saved ${book.length} spell${book.length===1?"":"s"} to spell-book.json.`;
+ if(DL){try{await DL.save({filename:"spell-book.json",data});$("msg").textContent=ok}catch(e){$("msg").textContent=e&&e.code==="declined"?"Not saved.":"Couldn't save the file here."}return}
+ if(window.claude){$("msg").textContent="Saving files isn't available in this view.";return}
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download="spell-book.json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);$("msg").textContent=ok});
+$("importB").addEventListener("click",()=>$("importF").click());
+$("importF").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{const v=JSON.parse(await f.text());const list=(v.book||v).filter(s=>s&&typeof s==="object"&&s.sp);let added=0;
+ list.forEach(s=>{const n={id:uid(),name:String(s.name||""),caster:String(s.caster||""),sp:{},look:s.look==="vulg"?"vulg":"coin",need:Math.max(1,+s.need||1),mod:Math.max(-3,Math.min(3,+s.mod||0)),base:+s.base||0,focus:String(s.focus||""),desc:String(s.desc||"")};SPH.forEach(k=>{if(+s.sp[k])n.sp[k]=Math.max(0,Math.min(5,+s.sp[k]))});
+  if(!book.some(b=>b.name===n.name&&b.caster===n.caster)){book.push(n);added++}});
+ $("msg").textContent=`Added ${added} spell${added===1?"":"s"}${list.length>added?` (skipped ${list.length-added} already in the book)`:""}.`;if(!cur&&book[0])cur=book[0].id;render()}catch(err){$("msg").textContent="That file isn't a spell book."}e.target.value=""});
+if(!spell()&&book[0])cur=book[0].id;$("rollBox").open=!!R.open;render();
+</script>
+
+<style>
+.nmt-home{position:fixed;z-index:9999;right:max(14px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));display:inline-flex;align-items:center;gap:7px;padding:9px 15px 9px 12px;border-radius:999px;background:#7b3d86;color:#fff;font:600 14px/1 system-ui,-apple-system,"Segoe UI",sans-serif;text-decoration:none;box-shadow:0 3px 12px rgba(0,0,0,.3);transition:transform .15s,background .15s}
+.nmt-home:hover,.nmt-home:focus-visible{background:#5f2c69;transform:translateY(-1px)}
+.nmt-home:focus-visible{outline:3px solid #e3b765;outline-offset:2px}
+.nmt-home svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-color-scheme:dark){.nmt-home{background:#cf97d9;color:#1d1b24}.nmt-home:hover,.nmt-home:focus-visible{background:#e0b6e7}}
+@media print{.nmt-home{display:none}}
+body{padding-bottom:max(72px,var(--nmt-pad,0px))}
+</style>
+<a class="nmt-home" href="../" title="Back to Neffable Mage Tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>All tools</a>
+</body>
+</html>
