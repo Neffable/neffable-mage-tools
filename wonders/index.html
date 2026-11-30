@@ -420,7 +420,10 @@ function paradoxFor(c,k,st){
     const base = c.where==="sanctum" ? h : c.where==="nowit" ? 1+h : 2+2*h;
     return {now: base+extra, text:`Botched: ${base} + ${extra} ritual = ${base+extra}`};
   }
-  return {now: c.where==="sanctum"?0:1, atRisk: extra, text: c.where==="sanctum" ? "None on success (coincidental)" : "1 point on success (vulgar)"};
+  const base = c.where==="sanctum" ? h : c.where==="nowit" ? 1+h : 2+2*h;
+  // If the next magick roll botches, every roll before it adds 1 ritual Paradox.
+  const ifBotch = base + st.used;
+  return {now: c.where==="sanctum"?0:1, atRisk: extra, ifBotch, base, text: c.where==="sanctum" ? "None on success (coincidental)" : "1 point on success (vulgar)"};
 }
 
 function opt(sel, list, val){ sel.innerHTML = list.map(v=>`<option${v===val?" selected":""}>${esc(v)}</option>`).join(""); }
@@ -598,7 +601,8 @@ function render(reloadForm=true){
     ["Quintessence spent lowering difficulty", st.qSpent],
     ["Willpower spent on successes", st.wpSpent],
     ["Permanent Willpower to invest", k.wpCost],
-    ["Paradox", px.text]
+    ["Paradox", px.text],
+    ...(px.ifBotch!=null && !complete && st.outcome!=="free" ? [["Paradox if the next roll botches", `${px.ifBotch} (${px.base} botch + ${st.used} ritual)`]] : [])
   ];
   $("tally").innerHTML = tally.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("");
   syncRollExtras();
@@ -686,7 +690,7 @@ $("copyCard").onclick = ()=>{
       : k.isF ? `Binding: Pact ${c.pact?"sealed":"not yet sealed"}`
       : `Investment: ${st.inv}/${k.iNeedBase+invTh.extra} at difficulty ${invTh.diff}`,
     `Rolls used: ${st.used}/${k.limit}, penalty +${st.penalty}, ritual Paradox at risk ${Math.max(0,st.used-1)}`,
-    `Paradox: ${paradoxFor(c,k,st).text}`
+    `Paradox: ${paradoxFor(c,k,st).text}${paradoxFor(c,k,st).ifBotch!=null?`; if the next roll botches: ${paradoxFor(c,k,st).ifBotch}`:""}`
   ];
   const text = lines.join("\n");
   const msg = $("copyMsg");
