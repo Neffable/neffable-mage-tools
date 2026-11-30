@@ -369,7 +369,7 @@ function render(){
   if(S.objs.includes("onespirit"))N.push(["","Barring one particular spirit needs its True Name, or something tied to it (a Fetter, a sigil, an object)."]);
   if(S.objs.some(id=>id==="pmind"||id==="pdna"||id==="pspirit"))N.push(["","Something from the person's life (hair, a photo) helps the mage fix on them, but it isn't required."]);
   if(S.objs.includes("mindbar"))N.push(["","Mind-Barring: the mage must have read that person's mind before setting the ward. Each person is a separate objective."]);
-  if(S.travel&&c.perm)N.push(["bad","A permanent traveling ward becomes a Wonder (a Talisman or Device). Use the Wonder Crafting Card, with Prime 4 instead of Prime 2, and add this permanent cost."]);
+  if(S.travel&&c.perm)N.push(["bad","A permanent traveling ward becomes a Wonder (a Talisman or Device). Use the Wonder Crafting tool, with Prime 4 instead of Prime 2, and add this permanent cost."]);
   if(S.travel&&!S.lock)N.push(["","A traveling ward needs the Sphere to lock it into what carries it."]);
   if(S.lock==="Life")N.push(["","Locked into a living being, whatever it forbids can't touch them until it overcomes the ward."]);
   if(S.objs.some(id=>OBJ[id][2]==="attack"))N.push(["","Psychic Pain hides in the ward, so it rolls the caster's Arete at difficulty 6 or the target's Willpower, whichever is higher, and earns no extra Paradox."]);

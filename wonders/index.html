@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Wonder Crafting Card</title>
+<title>Wonder Crafting</title>
 <meta name="description" content="Work out the cost, roll and Paradox of crafting a Wonder, step by step.">
 <meta name="theme-color" content="#7b3d86">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Neffable Mage Tools">
-<meta property="og:title" content="Wonder Crafting Card">
+<meta property="og:title" content="Wonder Crafting">
 <meta property="og:description" content="Work out the cost, roll and Paradox of crafting a Wonder, step by step.">
 <meta property="og:url" content="https://neffable.github.io/neffable-mage-tools/wonders/">
 <meta property="og:image" content="https://neffable.github.io/neffable-mage-tools/preview.png">
@@ -166,7 +166,7 @@ input:disabled,select:disabled{opacity:.5}
 
 <div class="wrap">
   <header style="display:flex;flex-direction:column;gap:6px">
-    <h1>Wonder Crafting Card</h1>
+    <h1>Wonder Crafting</h1>
     <p class="lede">Fill in the recipe, then log each roll as it happens. The card works out the successes, difficulty, roll limit, Paradox and costs using the Crafting Wonders rules from The Neffable Guide to Magick.</p>
   </header>
 
@@ -575,6 +575,9 @@ function render(reloadForm=true){
   const warn = warn0 ? [warn0] : [];
   if(k.highest > +c.arete) warn.push(`The maker needs Arete ${k.highest} or more: Spheres can't go higher than Arete.`);
   if(typeof k.wArete==="number" && k.t.arete!=="maker" && +c.arete < k.wArete) warn.push(`The maker's Arete must be at least the Wonder's Arete (${k.wArete}).`);
+  { const powers = 1 + (+c.extras||0);
+    if(["Charm","Gadget","Trinket"].includes(c.type) && +c.extras>0) warn.push(`A ${c.type} holds one Effect only, so it can't take extra properties.`);
+    else if(powers > k.dots) warn.push(`Too many powers: a Wonder can have up to one power per dot. This one has ${powers} (the main Effect + ${+c.extras||0} extra) on ${k.dots} dot${k.dots>1?"s":""}.`); }
   if(k.t.minArete && +c.arete < k.t.minArete) warn.push(`A ${c.type} needs a maker with Arete ${k.t.minArete} or more.`);
   if(+c.sphere > k.dots && ["Artifact","Invention","Talisman","Device","Relic"].includes(c.type)) warn.push(`Dots should equal the highest Effect Sphere (${c.sphere}).`);
   if(k.unw && st.outcome==="free") warn.push("The spirit wins: it's free, angry (+1 Rage for the rest of the scene), and it remembers.");
