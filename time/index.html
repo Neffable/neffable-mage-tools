@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Time Effect Helper</title>
+<meta name="description" content="Feats of Time, dilation costs, the +3 for going backwards, stacked Paradox and the beat-your-last-roll rule for a scene.">
+<meta name="theme-color" content="#7b3d86">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Neffable Mage Tools">
+<meta property="og:title" content="Time Effect Helper">
+<meta property="og:description" content="Feats of Time, dilation costs, the +3 for going backwards, stacked Paradox and the beat-your-last-roll rule for a scene.">
+<meta property="og:url" content="https://neffable.github.io/neffable-mage-tools/time/">
+<meta property="og:image" content="https://neffable.github.io/neffable-mage-tools/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon.png">
+<script>
+/* Discord Activity support. Outside Discord this does nothing.
+   Discord opens Activities with frame_id in the address; it is carried along on links between tools. */
+(function(){
+  var CLIENT_ID = "1576439111961542676";
+  var q = new URLSearchParams(location.search);
+  if (!q.has("frame_id")) return;
+  document.documentElement.classList.add("in-discord");
+  document.addEventListener("click", function(e){
+    var a = e.target.closest && e.target.closest("a[href]");
+    if (!a || a.getAttribute("href").charAt(0) === "#") return;
+    var u = new URL(a.href, location.href);
+    if (u.origin !== location.origin) return;
+    if (!u.searchParams.has("frame_id")) { q.forEach(function(v,k){ u.searchParams.set(k,v); }); a.href = u.toString(); }
+  }, true);
+  var s = document.createElement("script");
+  s.src = "../discord-sdk.js";
+  s.onload = function(){
+    try { var sdk = new window.DiscordSDK(CLIENT_ID); sdk.ready().then(function(){ window.discordSdk = sdk; }).catch(function(e){ console.warn("Discord handshake failed", e); }); }
+    catch(e) { console.warn("Discord SDK error", e); }
+  };
+  document.head.appendChild(s);
+})();
+</script>
+<style>
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:500 700;font-display:swap;src:url(../fonts/fraunces-normal-500-700.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:400 600;font-display:swap;src:url(../fonts/inter-normal-400-500-600.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/jetbrains-mono-normal-500.woff2) format("woff2")}
+
+/* Layout: the Time Effect on the left (type, its options, the scene), the result on the right; stacks on phones. */
+:root{
+  --bg:#eef0f5; --surface:#ffffff; --ink:#1b1e2b; --muted:#5d6378; --line:#d6d9e4;
+  --brass:#8f6516; --brass-soft:#f3e7cc; --good:#2f7a4c; --warn:#a35d10; --bad:#b0322f;
+  --chip-good:#dcefe3; --chip-warn:#f8e6cf; --chip-bad:#f6dcdb;
+  --display:"Fraunces", Georgia, "Times New Roman", serif;
+  --body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12141c; --surface:#1b1e29; --ink:#e7e8ef; --muted:#9aa0b5; --line:#2e3242;
+  --brass:#e0b45a; --brass-soft:#3a3020; --good:#6fca93; --warn:#f0a95a; --bad:#f08a86;
+  --chip-good:#1f3a2a; --chip-warn:#3d2c17; --chip-bad:#432221; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12141c; --surface:#1b1e29; --ink:#e7e8ef; --muted:#9aa0b5; --line:#2e3242;
+  --brass:#e0b45a; --brass-soft:#3a3020; --good:#6fca93; --warn:#f0a95a; --bad:#f08a86;
+  --chip-good:#1f3a2a; --chip-warn:#3d2c17; --chip-bad:#432221; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;font-weight:700}
+h1{font-size:1.9rem;letter-spacing:-.01em}
+h2{font-size:1.15rem}
+h3{font-size:.78rem;font-family:var(--body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+p{margin:0}
+.lede{color:var(--muted);max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:500 14px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer}
+button:hover{border-color:var(--brass)}
+button.primary{background:var(--brass);border-color:var(--brass);color:var(--surface)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+input,select{font:14px var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 9px;width:100%;min-width:0}
+input[type=checkbox]{width:auto;accent-color:var(--brass)}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:18px;min-width:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.fields .full{grid-column:1/-1}
+@media (max-width:460px){.fields{grid-template-columns:minmax(0,1fr)}}
+label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted);font-weight:500}
+label.check{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:.88rem}
+.hint{font-size:.8rem;color:var(--muted)}
+/* Spheres */
+.spheres{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 14px}
+.sph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0}
+.sph .n{font-size:.9rem}
+.sph.top .n{font-weight:600;color:var(--brass)}
+.dots{display:flex;gap:3px}
+.dot{width:22px;height:22px;border-radius:50%;padding:0;border:1.5px solid var(--muted);background:transparent}
+.dot.on{background:var(--brass);border-color:var(--brass)}
+/* Modifiers */
+.mods{display:flex;flex-direction:column;gap:12px}
+.modgroup{display:flex;flex-direction:column;gap:6px}
+.mod{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:10px;align-items:center;font-size:.88rem}
+.mod select,.mod input{padding:5px 7px}
+.mod.active span{color:var(--brass);font-weight:600}
+.modtotal{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.88rem;border-top:1px solid var(--line);padding-top:10px}
+.modtotal b{font-family:var(--mono)}
+details>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"+";font-family:var(--mono);color:var(--muted)}
+details[open]>summary::after{content:"\2212"}
+details[open]>summary{margin-bottom:12px}
+/* Buckets */
+.buckets{display:flex;flex-direction:column;gap:10px}
+.bucket{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+.bucket .bn{font-weight:600}
+.bucket .bd{grid-column:1/2;font-size:.8rem;color:var(--muted)}
+.bucket.off{opacity:.5}
+.step{display:flex;align-items:center;gap:6px;grid-row:1/3;grid-column:2}
+.step button{width:34px;height:34px;padding:0;font:600 1.05rem var(--mono)}
+.step output{min-width:2ch;text-align:center;font:500 1.1rem var(--mono);font-variant-numeric:tabular-nums}
+/* Result */
+.result{position:sticky;top:12px}
+@media (max-width:860px){.result{position:static}}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:var(--bg);min-width:0}
+.stat b{display:block;font:500 1.6rem var(--mono);font-variant-numeric:tabular-nums;line-height:1.2}
+.stat span{font-size:.75rem;color:var(--muted)}
+.stat.hero{background:var(--brass-soft);border-color:var(--brass)}
+.stat.hero b{color:var(--brass)}
+@media (max-width:420px){.big{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.big .stat.hero{grid-column:1/-1}}
+.lines{display:flex;flex-direction:column;font-size:.88rem}
+.line{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.line:last-child{border-bottom:0}
+.line span:last-child{text-align:right;font-weight:500}
+.notes{display:flex;flex-direction:column;gap:6px;font-size:.85rem}
+.note{padding:7px 10px;border-radius:7px;background:var(--brass-soft)}
+.note.bad{background:var(--chip-bad);color:var(--bad)}
+.note.good{background:var(--chip-good);color:var(--good)}
+.chip{display:inline-block;font:600 .75rem var(--body);padding:3px 9px;border-radius:99px;letter-spacing:.03em}
+.chip.good{background:var(--chip-good);color:var(--good)}
+.chip.warn{background:var(--chip-warn);color:var(--warn)}
+.chip.bad{background:var(--chip-bad);color:var(--bad)}
+.dice{display:flex;flex-wrap:wrap;gap:5px}
+.die{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;font:500 .9rem var(--mono);border:1px solid var(--line);background:var(--bg)}
+.die.s{background:var(--chip-good);color:var(--good);border-color:transparent}
+.die.o{background:var(--chip-bad);color:var(--bad);border-color:transparent}
+.rollrow{display:grid;grid-template-columns:120px auto;gap:10px;align-items:end}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip.sph{background:var(--brass-soft);color:var(--brass);font-family:var(--mono);font-weight:500}
+.note a{color:inherit;font-weight:600}
+.scene{display:flex;flex-direction:column;gap:6px}
+.sev{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;font-size:.86rem;padding:6px 10px;border-radius:7px;background:var(--bg)}
+.sev b{font-family:var(--mono)}
+.sev button{padding:3px 8px}
+.logrow{display:grid;grid-template-columns:110px auto auto;gap:8px;align-items:end}
+@media (max-width:420px){.logrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="bar" style="justify-content:space-between">
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <h1>Time Effect Helper</h1>
+      <p class="lede">Pick what the mage is doing to time. The helper works out the Spheres, the successes (Feats of Time plus how far it reaches), the difficulty with the +3 for going backwards, the stacked Paradox, and whether it beats the last Time Effect this scene.</p>
+    </div>
+    <div class="bar">
+      <button id="copy" type="button">Copy summary</button>
+      <button id="example" type="button">Show the example</button>
+      <button id="reset" type="button">Start a blank Effect</button>
+    </div>
+  </header>
+  <div class="grid">
+    <div class="col">
+      <section class="panel" aria-labelledby="h-eff">
+        <h2 id="h-eff">1. The Effect</h2>
+        <div class="fields">
+          <label class="full">What's happening?<input id="name" placeholder="e.g. Mo pushes a thug three turns into the future"></label>
+          <label class="full">What the mage does to time
+            <select id="mode">
+              <optgroup label="Time 1 to 3">
+                <option value="moment">The perfect moment (Time 1)</option>
+                <option value="thicken">Thicken the walls of time (Time 2)</option>
+                <option value="speed">Extra actions or slowing someone (Time 3)</option>
+                <option value="loop">Time loop (Time 3)</option>
+                <option value="reboot">Reboot (Time 3 / Life 3 / Mind 1)</option>
+                <option value="age">Ageing or de-ageing (Time 3)</option>
+              </optgroup>
+              <optgroup label="Time 4">
+                <option value="dilate">Push someone through time (dilate)</option>
+                <option value="freeze">Freeze a moment</option>
+                <option value="suspend">Temporal suspension</option>
+                <option value="trigger">Trigger Effect</option>
+                <option value="bubble">Time bubble</option>
+              </optgroup>
+              <optgroup label="Time 5">
+                <option value="sidestep">Sidestep time</option>
+                <option value="travel">Travel through time</option>
+              </optgroup>
+            </select>
+          </label>
+        </div>
+        <div class="fields" id="opts"></div>
+        <p class="hint" id="modeHint"></p>
+      </section>
+      <section class="panel" aria-labelledby="h-mod">
+        <h2 id="h-mod">2. Circumstances</h2>
+        <div class="fields">
+          <label>How it looks
+            <select id="look"><option value="auto">Let the rules decide</option><option value="coin">Coincidental</option><option value="vulg">Vulgar</option></select>
+          </label>
+          <label class="check" style="align-self:end"><input type="checkbox" id="witness"> Sleepers are watching</label>
+          <label>Other modifiers (net)
+            <select id="mods"><option value="-3">−3</option><option value="-2">−2</option><option value="-1">−1</option><option value="0">0</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option></select>
+          </label>
+          <label>Other characters using Time this scene
+            <input id="users" type="number" min="0" max="10" inputmode="numeric">
+          </label>
+          <label class="full">Base successes (override)<input id="override" type="number" min="1" max="99" placeholder="auto" inputmode="numeric"></label>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="h-scene">
+        <div class="bar" style="justify-content:space-between"><h2 id="h-scene">3. This scene</h2><button type="button" id="newScene">New scene</button></div>
+        <p class="hint">Each new Time Effect in a scene must score more successes than the mage's last one. Log what each Effect actually rolled.</p>
+        <div class="scene" id="scene"></div>
+        <div class="logrow">
+          <label>Successes rolled<input id="rolled" type="number" min="0" max="99" value="0" inputmode="numeric"></label>
+          <button type="button" class="primary" id="logIt">Log this Effect</button>
+        </div>
+      </section>
+    </div>
+    <div class="col">
+      <section class="panel result" aria-labelledby="h-res" aria-live="polite">
+        <div class="bar" style="justify-content:space-between"><h2 id="h-res">4. The result</h2><span class="chip" id="lookChip"></span></div>
+        <div class="big">
+          <div class="stat"><b id="rDiff">7</b><span>Roll at difficulty</span></div>
+          <div class="stat hero"><b id="rNeed">3</b><span>Successes needed</span></div>
+          <div class="stat"><b id="rLayers">1×</b><span>Paradox layers</span></div>
+        </div>
+        <div><h3 style="margin-bottom:6px">Spheres needed</h3><div class="chips" id="sph"></div></div>
+        <div class="lines" id="lines"></div>
+        <div class="notes" id="notes"></div>
+      </section>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const KEY="neffable-time-helper";
+const ORDER=["Correspondence","Entropy","Forces","Life","Matter","Mind","Prime","Spirit","Time"];
+const sg=v=>(v>0?"+":v<0?"−":"")+Math.abs(v);
+const FEATS=[[3,"Yourself (3)"],[4,"One other character (4)"],[5,"Several, or a 3 m area (5)"],[8,"An 8 m area (8)"],[10,"A larger area (10 to 20)"],[20,"A vast area or event (20+)"]];
+const AGE=[[3,"Minor ageing (3)"],[4,"Noticeable ageing (4)"],[5,"Severe ageing (5)"],[8,"To decrepitude (8)"],[10,"To the brink of destruction (10 to 20)"],[20,"Out of existence (20+)"]];
+const MAGFEAT=[[1,"Simple (1): a falling teacup"],[2,"Standard (2)"],[3,"Difficult (3)"],[4,"Impressive (4)"],[5,"Mighty (5 to 10): a car crash"],[10,"Outlandish (10 to 20): a train wreck"],[20,"Godlike (20+)"]];
+const SPAN=[[1,"Within a year (1)"],[2,"Five years (2)"],[3,"20 years (3)"],[4,"50 years (4)"],[5,"100 years (5)"],[6,"500 years (6)"],[10,"1,000 years or more (10)"]];
+const LADDER=[[0,"While the mage concentrates (0)"],[1,"One scene (+1)"],[2,"One day (+2)"],[3,"One story (+3)"],[4,"Six months (+4)"],[5,"Storyteller's option (+5)"],[6,"Permanent (+6)"]];
+const SUSP=[["Life:3","A living being: yourself (Life 3)"],["Life:4","A living being: someone else (Life 4)"],["Matter:4","A solid object (Matter 4)"],["Forces:4","A form of energy (Forces 4)"],["Correspondence:4","A place (Correspondence 4)"],["Entropy:4","Decay (Entropy 4 plus the matching Sphere)"],["Spirit:5","A spirit (Spirit 5)"],["Mind:2","An emotional impulse (Mind 2)"],["Mind:4","A memory, idea or state of sanity (Mind 4)"],["Mind:5","The deepest subconscious (Mind 5)"]];
+const TRAP=[["","Nothing inside"],["Life:4","A creature (Life 4)"],["Forces:4","Energy (Forces 4)"],["Matter:4","An object (Matter 4)"],["Spirit:5","A spirit (Spirit 5)"]];
+const sel=(id,label,opts,cls="")=>`<label class="${cls}">${label}<select data-o="${id}">${opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select></label>`;
+const num=(id,label,min,max,cls="")=>`<label class="${cls}">${label}<input data-o="${id}" type="number" min="${min}" max="${max}" inputmode="numeric"></label>`;
+const chk=(id,label)=>`<label class="check"><input data-o="${id}" type="checkbox"> ${label}</label>`;
+const DIR=[["fwd","Forward"],["back","Backward"]];
+const MODES={
+ moment:{hint:"Each success lowers one Attribute + Ability roll by −1, to a maximum of −3. Mundane rolls only (or a ritual prepared ahead).",ui:()=>num("n","Successes wanted (−1 each, max 3)",1,3)+sel("extra","Second Sphere for a complicated moment",[["","None (simple timing)"],["Correspondence:1","Correspondence 1: the right place"],["Correspondence:3","Correspondence 3: be there"],["Entropy:1","Entropy 1: note the odds"],["Entropy:2","Entropy 2: nudge the odds"],["Forces:1","Forces 1: the flow of energy"],["Forces:2","Forces 2: shape the energy"],["Life:1","Life 1: read other beings"],["Mind:2","Mind 2: read moods"],["Mind:3","Mind 3: read thoughts"],["Matter:1","Matter 1: spot the flaw"],["Prime:1","Prime 1: catch Quintessence"],["Prime:3","Prime 3: steer Quintessence"],["Spirit:1","Spirit 1: the spirit of the moment"]])},
+ thicken:{hint:"Each success takes one success away from other mages' Time Effects nearby. Coincidental for the first 5 successes, vulgar from the 6th.",ui:()=>num("n","Successes to put in",1,20)},
+ speed:{hint:"2 successes for each action gained or taken away. One or two extra actions pass as a burst of speed; three or more in a turn are vulgar.",ui:()=>sel("who","Whose actions",[["self","Speed myself up"],["other","Slow someone else down"]])+num("n","Actions gained or removed",1,10)},
+ loop:{hint:"A time loop is a Feat of Time: the area sets the base, and each turn rewound adds 2. Rewinding is always vulgar, +3 difficulty, and Paradox stacks per turn.",ui:()=>sel("feat","What gets looped",FEATS)+num("n","Turns rewound",1,20)},
+ reboot:{hint:"The mage goes back a few turns with full memories; the world replays until they change something. You can cap reboots at five turns.",ui:()=>num("n","Turns back",1,10)+num("k","Other characters rebooted too",0,10)},
+ age:{hint:"Successes come from the amount of ageing, not the years. Always vulgar. Works the same in reverse.",ui:()=>sel("target","Target",[["Life:4","A living thing (Time 3 / Life 4)"],["Matter:2","An object (Time 3 / Matter 2)"],["Entropy:3","Speed decay (Time 3 / Entropy 3)"]])+sel("amt","How much",AGE)+sel("dir","Direction",[["age","Age it"],["young","Turn the clock back"]])+chk("folk","The target is one of the Night-Folk")},
+ dilate:{hint:"Feats of Time sets the base. Then 2 successes per turn, or, outside turn-by-turn action, two successes per step on the Timelines chart.",ui:()=>sel("feat","Who goes",FEATS)+sel("dir","Direction",DIR)+sel("unit","How far",[["turns","A few turns"],["span","A span of years"]])+num("n","Turns",1,20)+sel("span","Span",SPAN)+chk("anchor","Set an anchor point to return (Time 4)")+chk("far","Return to it from far away (Correspondence 4)")},
+ freeze:{hint:"The size of the moment uses the Magickal Feats chart. Duration uses the ladder. Anyone else touching it breaks the spell.",ui:()=>sel("mfeat","How big a moment",MAGFEAT)+sel("dur","How long",LADDER)},
+ suspend:{hint:"A Time 4 freeze plus a Sphere for the subject. Bigger subjects take more: a mouse is 1 or 2, a tank or a string of memories 5 or more.",ui:()=>sel("subj","Subject",SUSP,"full")+num("size","Successes for its size",1,20)+sel("dur","How long",LADDER)},
+ trigger:{hint:"Hangs an Effect until something happens. Base successes come from the scale of the hung Effect. It lasts until the trigger.",ui:()=>sel("ent","Trigger watches",[["3","Objects or events (Entropy 3)"],["4","Living things (Entropy 4)"],["5","Ideas (Entropy 5)"]])+sel("feat","Scale of the hung Effect",FEATS)+sel("lock","Tied to",[["","Nothing"],["Matter","An object (Matter 2)"],["Life","A living thing (Life 2)"]])},
+ bubble:{hint:"A Godlike feat: 20 successes, plus 2 for each step on the Timelines chart, and 2 Paradox layers per step.",ui:()=>sel("trap","Trapped inside",TRAP)+sel("span","For how long",SPAN)},
+ sidestep:{hint:"Turn by turn only. Nothing outside can touch the mage; no magick while sidestepped. Each turn out of time stacks the Paradox.",ui:()=>num("n","Turns out of time",1,20)+num("k","People brought along (+2 successes, +1 Paradox each)",0,10)},
+ travel:{hint:"Feats of Time for who goes, plus two successes per step on the Timelines chart. Paradox stacks two layers per step, either direction.",ui:()=>sel("feat","Who goes",FEATS.slice(0,3))+sel("dir","Direction",DIR)+sel("span","How far",SPAN)+chk("anchor","Set an anchor point to return (Time 4)")+chk("far","Return to it from far away (Correspondence 4)")}
+};
+const DEF={n:1,k:0,who:"self",feat:"3",extra:"",target:"Life:4",amt:"3",dir:"fwd",unit:"turns",span:"1",anchor:false,far:false,folk:false,mfeat:"1",dur:"0",subj:"Life:3",size:1,ent:"3",lock:"",trap:""};
+const blank=()=>({name:"",mode:"dilate",o:Object.assign({},DEF),look:"auto",witness:false,mods:0,users:0,override:"",scene:[]});
+const example=()=>{const s=blank();s.name="Mo pushes a thug three turns into the future";s.o.feat="4";s.o.n=3;return s};
+let S=example();
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.mode&&MODES[v.mode]){S=Object.assign(blank(),v);S.o=Object.assign({},DEF,v.o||{})}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let builtFor=null;
+function buildOpts(){if(builtFor===S.mode)return;builtFor=S.mode;$("opts").innerHTML=MODES[S.mode].ui();}
+
+function calc(){
+  const o=S.o,m=S.mode,sp={};const up=(s,v)=>{if(s)sp[s]=Math.max(sp[s]||0,v)};const upk=k=>{if(k){const [s,v]=k.split(":");up(s,+v)}};
+  let base=0,reach=0,extra=0,back=false,layers=1,look="vulg",exempt=false,forceVulg=false,pdxFlat=0,other=false;const parts=[];const N=[];
+  const n=Math.max(1,+o.n||1),k=Math.max(0,+o.k||0),spanS=+o.span,spanIdx=SPAN.findIndex(x=>x[0]===spanS)+1;
+  if(m==="moment"){up("Time",1);upk(o.extra);base=Math.min(3,n);parts.push(`${base} for −${base} on the roll`);look="coin";exempt=true;N.push(["","A suggested ruling: Time 1 senses, including the perfect moment, don't count toward the repeated Time Effects rule."])}
+  if(m==="thicken"){up("Time",2);base=n;parts.push(`${n} successes, each taking one away from other Time Effects`);look=n>=6?"vulg":"coin"}
+  if(m==="speed"){up("Time",3);base=2*n;parts.push(`2 × ${n} action${n>1?"s":""}`);other=o.who==="other";look=n>=3?"vulg":"coin";exempt=o.who==="self";if(other&&base<2)base=2}
+  if(m==="loop"){up("Time",3);base=+o.feat;reach=2*n;parts.push(`${base} for the area`,`${reach} for ${n} turn${n>1?"s":""} back`);back=true;layers=n;forceVulg=true}
+  if(m==="reboot"){if(k){up("Life",5);up("Mind",4)}else{up("Life",3);up("Mind",1)}up("Time",3);base=3;reach=2*n;extra=3*k;parts.push("3 to step out of time",`${reach} for ${n} turn${n>1?"s":""} back`);if(k)parts.push(`${extra} for ${k} other character${k>1?"s":""}`);back=true;layers=n;forceVulg=true;if(n>5)N.push(["","You can cap a reboot at five turns, or let it happen and leave everyone else remembering it differently."])}
+  if(m==="age"){up("Time",3);upk(o.target);base=+o.amt;parts.push(`${base} for the amount of ageing`);forceVulg=true;other=o.target==="Life:4";
+    if(o.folk)N.push(["","The Night-Folk fight it. Vampires, shapeshifters, mummies and the fae take lethal damage instead, by Dividing Successes, and can't be aged out of existence. Spirits and ghosts are immune."])}
+  if(m==="dilate"){up("Time",4);base=+o.feat;if(o.unit==="turns"){reach=2*n;parts.push(`${base} to take ${base===3?"yourself":"them"} out of time`,`${reach} for ${n} turn${n>1?"s":""}`);if(o.dir==="back")layers=n}else{reach=2*spanS;parts.push(`${base} to take ${base===3?"yourself":"them"} out of time`,`${reach} for ${SPAN[spanIdx-1][1].replace(/ \(\d+\)/,"")} (2 × ${spanS})`);layers=2*spanIdx;N.push(["","Long spans need the mage out of combat or other turn-by-turn action."])}
+    back=o.dir==="back";forceVulg=true;other=base>3}
+  if(m==="freeze"){up("Time",4);base=+o.mfeat;extra=+o.dur;parts.push(`${base} for the size of the moment`);if(extra)parts.push(`${extra} for duration`)}
+  if(m==="suspend"){up("Time",4);upk(o.subj);if(o.subj==="Entropy:4")N.push(["","Decay also needs the Sphere that matches what's decaying (Matter, Life or Correspondence)."]);base=Math.max(1,+o.size||1);extra=+o.dur;parts.push(`${base} for the subject's size`);if(extra)parts.push(`${extra} for duration`);other=o.subj==="Life:4";if(other&&base<2){base=2}}
+  if(m==="trigger"){up("Time",4);up("Entropy",+o.ent);if(o.lock)up(o.lock,2);base=+o.feat;parts.push(`${base} for the scale of the hung Effect`);N.push(["","It leaves a ripple that other Time mages might notice, and could dispel with countermagick."])}
+  if(m==="bubble"){up("Time",4);up("Correspondence",4);upk(o.trap);base=20;reach=2*spanS;parts.push("20 for a Godlike feat",`${reach} for ${SPAN[spanIdx-1][1].replace(/ \(\d+\)/,"")}`);layers=2*spanIdx;forceVulg=true}
+  if(m==="sidestep"){up("Time",5);base=3;extra=2*k;parts.push("3 to step out of time");if(k)parts.push(`${extra} for ${k} companion${k>1?"s":""}`);layers=n;pdxFlat=k;forceVulg=true}
+  if(m==="travel"){up("Time",5);base=+o.feat;reach=2*spanS;parts.push(`${base} to take ${base===3?"yourself":"them"} out of time`,`${reach} for ${SPAN[spanIdx-1][1].replace(/ \(\d+\)/,"")} (2 × ${spanS})`);layers=2*spanIdx;back=o.dir==="back";forceVulg=true;other=base>3}
+  if((m==="dilate"||m==="travel")&&o.anchor){up("Time",4);if(o.far)up("Correspondence",4);N.push(["good","With an anchor point, the mage comes back to that moment, if it still exists and they can reach it. Anyone with Time 1 can spot one."])}
+  else if(m==="travel")N.push(["bad","No anchor point: this trip is one way, and it ends wherever you decide."]);
+  if(m==="travel"||m==="sidestep"||m==="bubble"||(m==="dilate"&&o.unit==="span"))layers=Math.max(layers,1);
+  if(back){forceVulg=true}
+  if(S.look!=="auto"&&!forceVulg)look=S.look;if(forceVulg)look="vulg";
+  if(S.look==="coin"&&forceVulg)N.push(["bad",back?"Moving time backwards is always vulgar, even in a Sanctum or alone.":"This kind of Time Effect is always vulgar."]);
+  const top=Math.max(...Object.values(sp));
+  let need=base+reach+extra;
+  if(S.override!==""&&+S.override>0){need=+S.override+reach+extra;parts.unshift(`base set by hand to ${S.override}`);parts.splice(1,1)}
+  const vul=look==="vulg";
+  const add=vul?(S.witness?5:4):3;
+  const users=Math.max(0,+S.users||0);
+  const raw=(+S.mods)+(back?3:0)+users;const net=Math.max(-3,Math.min(3,raw));
+  let diff=Math.max(3,top+add+net);const thresh=Math.max(0,diff-9);
+  // repeated
+  const last=S.scene.length?S.scene[S.scene.length-1].s:null;
+  let beat=0;if(!exempt&&last!==null&&need<=last){beat=last+1-need}
+  const total=need+beat+thresh;
+  // paradox
+  const pOk=vul?layers+pdxFlat:0;
+  const pB=vul?(S.witness?(2+2*top):(1+top))*layers+pdxFlat:top;
+  return {sp,top,base,reach,extra,parts,back,layers,look,vul,exempt,need,beat,thresh,total,diff,raw,net,users,last,pOk,pB,N,other,add};
+}
+
+function render(){
+  buildOpts();
+  $("name").value=S.name;$("mode").value=S.mode;$("look").value=S.look;$("witness").checked=S.witness;$("mods").value=S.mods;$("users").value=S.users;$("override").value=S.override;
+  $("opts").querySelectorAll("[data-o]").forEach(el=>{const v=S.o[el.dataset.o];if(el.type==="checkbox")el.checked=!!v;else el.value=v});
+  const show=(id,on)=>{const el=$("opts").querySelector(`[data-o="${id}"]`);if(el)el.closest("label").hidden=!on};
+  if(S.mode==="dilate"){show("n",S.o.unit==="turns");show("span",S.o.unit==="span")}
+  if(S.mode==="dilate"||S.mode==="travel")show("far",S.o.anchor);
+  $("modeHint").textContent=MODES[S.mode].hint;
+  const c=calc();save();
+  const chip=$("lookChip");chip.className="chip "+(c.vul?(S.witness?"bad":"warn"):"good");chip.textContent=c.vul?(S.witness?"Vulgar, witnessed":"Vulgar"):"Coincidental";
+  $("rDiff").textContent=Math.min(9,c.diff);$("rNeed").textContent=c.total;$("rLayers").textContent=c.layers+"×";
+  $("sph").innerHTML=ORDER.filter(s=>c.sp[s]).map(s=>`<span class="chip sph">${s} ${c.sp[s]}</span>`).join("");
+  const L=[];
+  L.push(["Successes",c.parts.join(" + ")+` = ${c.need}`]);
+  if(c.beat)L.push(["Beat your last",`+${c.beat} (last Time Effect scored ${c.last})`]);
+  if(c.thresh)L.push(["Threshold",`+${c.thresh} (difficulty ${c.diff} rolls at 9)`]);
+  const why=[c.back?"+3 going backwards":"",c.users?`+${c.users} other Time users`:"",(+S.mods)?`${sg(+S.mods)} other`:""].filter(Boolean).join(", ");
+  L.push(["Difficulty",`Sphere ${c.top} + ${c.add} (${c.vul?"vulgar":"coincidental"})`+(c.net?` ${sg(c.net)} modifiers`:"")+(why?` [${why}${c.raw!==c.net?`, capped at ${sg(c.net)}`:""}]`:"")+` = ${c.diff}`]);
+  L.push(["Paradox if it works",c.vul?`${c.pOk}`+(c.layers>1?` (1 × ${c.layers} layers)`:""):"0"]);
+  L.push(["Paradox on a botch",`${c.pB}`+(c.vul&&c.layers>1?` ((${S.witness?`2 + ${2*c.top}`:`1 + ${c.top}`}) × ${c.layers})`:"")]);
+  $("lines").innerHTML=L.map(([a,b])=>`<div class="line"><span>${a}</span><span>${b}</span></div>`).join("");
+  const N=c.N.slice();
+  if(c.exempt&&S.scene.length)N.push(["good","This kind of Effect doesn't have to beat the last Time Effect."]);
+  if(c.other&&S.mode!=="age")N.push(["","Aimed at someone else, so they may dodge or resist."]);
+  if(c.layers>=4)N.push(["bad",`Paradox stacks ${c.layers} times over. A time-travel backlash might strand the mage in another time, age them backwards, or erase them.`]);
+  if(c.total>5)N.push(["",`${c.total} successes is a ritual. Track it in the <a href="../rituals/">Ritual Tracker</a>.`]);
+  if(c.back||c.layers>1)N.push(["","Every Effect like this leaves ripples other Time-savvy characters can sense with Perception + Awareness."]);
+  $("notes").innerHTML=N.map(([k,t])=>`<div class="note ${k}">${t}</div>`).join("");
+  // scene
+  const next=S.scene.length?S.scene[S.scene.length-1].s+1:null;
+  $("scene").innerHTML=(S.scene.length?S.scene.map((e,i)=>`<div class="sev"><span>${e.name}</span><b>${e.s}</b><button type="button" data-rm="${i}" aria-label="Remove">×</button></div>`).join(""):`<p class="hint">No Time Effects logged this scene yet.</p>`)+(next?`<p class="hint">The next Time Effect (apart from looking through time and speeding yourself up) needs at least <b>${next}</b> successes.</p>`:"");
+}
+$("opts").addEventListener("input",e=>{const el=e.target;if(!el.dataset.o)return;const k=el.dataset.o;S.o[k]=el.type==="checkbox"?el.checked:el.type==="number"?Math.max(0,parseInt(el.value,10)||0):el.value;render()});
+$("mode").addEventListener("input",e=>{S.mode=e.target.value;S.o=Object.assign({},DEF);S.name="";S.override="";render()});
+["name","look","override"].forEach(f=>$(f).addEventListener("input",e=>{S[f]=e.target.value;render()}));
+$("mods").addEventListener("input",e=>{S.mods=+e.target.value;render()});
+$("users").addEventListener("input",e=>{S.users=Math.max(0,parseInt(e.target.value,10)||0);render()});
+$("witness").addEventListener("input",e=>{S.witness=e.target.checked;render()});
+$("logIt").addEventListener("click",()=>{const c=calc();const s=Math.max(0,+$("rolled").value||0);if(c.exempt){S.scene.push({name:(S.name||$("mode").selectedOptions[0].textContent)+" (doesn't count)",s:S.scene.length?S.scene[S.scene.length-1].s:0})}else S.scene.push({name:S.name||$("mode").selectedOptions[0].textContent,s});$("rolled").value=0;render()});
+$("scene").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(!b)return;S.scene.splice(+b.dataset.rm,1);render()});
+$("newScene").addEventListener("click",()=>{S.scene=[];render()});
+$("reset").addEventListener("click",()=>{S=blank();builtFor=null;render()});
+$("example").addEventListener("click",()=>{S=example();builtFor=null;render()});
+$("copy").addEventListener("click",async()=>{const c=calc();
+  const t=[`**${S.name||$("mode").selectedOptions[0].textContent}**`,`${ORDER.filter(s=>c.sp[s]).map(s=>`${s} ${c.sp[s]}`).join(" / ")} · ${$("lookChip").textContent}`,`Difficulty ${Math.min(9,c.diff)}${c.thresh?` (+${c.thresh} threshold)`:""} · ${c.total} successes`,`Paradox: ${c.pOk} if it works, ${c.pB} on a botch${c.layers>1?` (${c.layers}× layers)`:""}`].join("\n");
+  const b=$("copy");try{await navigator.clipboard.writeText(t);b.textContent="Copied"}catch(e){b.textContent="Couldn't copy"}setTimeout(()=>b.textContent="Copy summary",1600)});
+render();
+})();
+</script>
+
+<style>
+.nmt-home{position:fixed;z-index:9999;right:max(14px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));display:inline-flex;align-items:center;gap:7px;padding:9px 15px 9px 12px;border-radius:999px;background:#7b3d86;color:#fff;font:600 14px/1 system-ui,-apple-system,"Segoe UI",sans-serif;text-decoration:none;box-shadow:0 3px 12px rgba(0,0,0,.3);transition:transform .15s,background .15s}
+.nmt-home:hover,.nmt-home:focus-visible{background:#5f2c69;transform:translateY(-1px)}
+.nmt-home:focus-visible{outline:3px solid #e3b765;outline-offset:2px}
+.nmt-home svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-color-scheme:dark){.nmt-home{background:#cf97d9;color:#1d1b24}.nmt-home:hover,.nmt-home:focus-visible{background:#e0b6e7}}
+@media print{.nmt-home{display:none}}
+body{padding-bottom:max(72px,var(--nmt-pad,0px))}
+</style>
+<a class="nmt-home" href="../" title="Back to Neffable Mage Tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>All tools</a>
+</body>
+</html>
