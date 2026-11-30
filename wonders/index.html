@@ -127,6 +127,19 @@ td.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
 [hidden]{display:none !important}
 .sub{display:flex;flex-direction:column;gap:10px}
 input:disabled,select:disabled{opacity:.5}
+.help{color:var(--muted);font-size:.85rem;max-width:68ch}
+.help b{color:var(--ink);font-weight:600}
+.hint{color:var(--muted);font-size:.78rem;font-weight:400}
+.result{border:1px solid var(--brass);background:var(--brass-soft);border-radius:9px;padding:9px 12px;font-size:.88rem;display:flex;flex-direction:column;gap:2px}
+.result b{font-weight:600}
+.result .row{display:flex;justify-content:space-between;gap:12px}
+.result .row span:last-child{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.conds{border:1px solid var(--line);border-radius:9px;padding:8px 12px}
+.conds summary{cursor:pointer;font-size:.85rem;font-weight:500}
+.conds[open] summary{margin-bottom:10px}
+.conds .hint{display:block;margin-top:8px}
+.conds summary .hint{display:inline;margin:0}
+.affects{font-size:.72rem;color:var(--brass);font-weight:600;letter-spacing:.02em}
 </style>
 </head>
 <body>
@@ -161,19 +174,61 @@ input:disabled,select:disabled{opacity:.5}
         <label>Type<select id="f_type"></select></label>
         <label>Dots<input id="f_dots" type="number" min="1" max="5"></label>
         <label class="full">Effect(s)<input id="f_effect" type="text" placeholder="e.g. Time 4: freeze air underfoot"></label>
-        <label>Highest Effect Sphere<input id="f_sphere" type="number" min="0" max="5"></label>
+        <label><span>Highest Effect Sphere <span class="affects">· energy + investment difficulty</span></span><input id="f_sphere" type="number" min="0" max="5"></label>
         <label>Extra properties<input id="f_extras" type="number" min="0" max="5" title="Extra features or benefits that add +5 Quintessence and +3 successes each"></label>
         <label class="check full"><input id="f_push" type="checkbox"> Push Arete one past the cap (+5 Quintessence, +3 successes)</label>
         <label>Maker's Arete<input id="f_arete" type="number" min="1" max="10"></label>
         <label>Maker's permanent Willpower<input id="f_wp" type="number" min="1" max="10"></label>
-        <label class="full">Where it's crafted<select id="f_where">
-          <option value="sanctum">In a Sanctum (coincidental, +3)</option>
-          <option value="nowit">Vulgar, no witnesses (+4)</option>
-          <option value="wit">Vulgar, with witnesses (+5)</option></select></label>
-        <label>Resonance<select id="f_res">
+      </div>
+      <h3>Step 1: the foundation</h3>
+      <p class="help">The object itself, before any magick goes in. It's a mundane craft roll, so it never touches the roll limit, Quintessence or Paradox.</p>
+      <div class="fields">
+        <label class="full">Where does the object come from?<select id="f_found">
+          <option value="made">Built from scratch</option>
+          <option value="bought">Ready-made, then given a personal touch</option>
+          <option value="skip">Ready-made and used as it is</option></select>
+          <span class="hint" id="foundHint"></span></label>
+        <div class="sub full" id="foundFields">
+          <div class="fields">
+            <label class="full">How big a job is it?<select id="f_fjob">
+              <option value="6|5">Simple: a ring, a pendant, a carved wand (difficulty 6, 5 successes)</option>
+              <option value="7|5">Light rework: sigils etched on a sword, a rewired radio (7, 5)</option>
+              <option value="6|10">Modest build: a hand-bound book, a forged knife (6, 10)</option>
+              <option value="7|15">Involved build: a full suit of armour, a custom computer (7, 15)</option>
+              <option value="8|20">Major build: a car, a robot, something with brand-new capabilities (8, 20)</option>
+              <option value="custom">Something else: set the numbers yourself</option></select></label>
+            <label id="fdiffWrap">Difficulty<input id="f_fdiff" type="number" min="3" max="10"></label>
+            <label id="fneedWrap">Successes for the whole job<input id="f_fneed" type="number" min="0" max="60"></label>
+            <label class="full"><span>Dice pool <span class="hint">(optional, for your records)</span></span><input id="f_fpool" type="text" placeholder="e.g. Dexterity + Crafts"></label>
+          </div>
+          <details class="conds" id="condBox">
+            <summary>Working conditions <span class="hint" id="condSum"></span></summary>
+            <div class="fields">
+              <label>Materials<select id="f_mat">
+                <option value="1">Cheap or crappy (+1)</option><option value="0">Good (0)</option><option value="-1">The best (−1)</option></select></label>
+              <label>Workshop<select id="f_shop">
+                <option value="3">No proper tools at all (+3)</option><option value="2">Improvised (+2)</option><option value="1">Makeshift (+1)</option>
+                <option value="0">Ordinary tools (0)</option><option value="-1">Good workshop (−1)</option><option value="-2">Well stocked (−2)</option><option value="-3">Superb workshop (−3)</option></select></label>
+              <label class="check"><input id="f_rush" type="checkbox"> Rush job (+2)</label>
+              <label class="check"><input id="f_xtime" type="checkbox"> Taking extra time (−1)</label>
+              <label class="check full"><input id="f_research" type="checkbox"> Extensive research first (−2)</label>
+            </div>
+            <p class="hint">These only change the foundation roll's difficulty, capped at ±3 in total.</p>
+          </details>
+        </div>
+        <div class="result full" id="foundSum"></div>
+      </div>
+      <h3 id="magickH">Steps 2 and 3: energy and investment</h3>
+      <p class="help" id="magickHelp">The magick part: extended Arete rolls that pour in Quintessence, then seal the Effects in. These count toward the roll limit and the Paradox.</p>
+      <div class="fields">
+        <label class="full"><span>Where it's crafted <span class="affects">· energy + investment difficulty, Paradox</span></span><select id="f_where">
+          <option value="sanctum">In a Sanctum (coincidental: Sphere + 3)</option>
+          <option value="nowit">Vulgar, no witnesses (Sphere + 4)</option>
+          <option value="wit">Vulgar, with witnesses (Sphere + 5)</option></select></label>
+        <label><span>Resonance <span class="affects">· investment difficulty</span></span><select id="f_res">
           <option value="-2">Appropriate (−2)</option><option value="-1">Suitable (−1)</option>
           <option value="0">Neutral (0)</option><option value="1">Conflicting (+1)</option><option value="2">Opposed (+2)</option></select></label>
-        <label>Purification<select id="f_pur">
+        <label><span>Purification <span class="affects">· investment difficulty</span></span><select id="f_pur">
           <option value="0">None (0)</option><option value="-1">Simple (−1)</option>
           <option value="-2">Extensive (−2)</option><option value="-3">Elaborate (−3)</option></select></label>
         <label class="check full" id="factoryWrap"><input id="f_factory" type="checkbox"> Made in a Technocratic factory (no Willpower or personal Quintessence)</label>
@@ -188,23 +243,6 @@ input:disabled,select:disabled{opacity:.5}
           <label class="check" id="wrackWrap"><input id="f_wracked" type="checkbox"> Wracked past half its Essence (+1 to the spirit)</label>
           <label class="check full" id="pactWrap"><input id="f_pact" type="checkbox"> The Pact is sealed</label>
         </div>
-      </div>
-      <h3>Foundation roll</h3>
-      <div class="fields">
-        <label class="full">Foundation<select id="f_found">
-          <option value="made">Made from scratch (full foundation roll)</option>
-          <option value="bought">Bought, then personalised (half the successes)</option>
-          <option value="skip">Bought, used as it is (no roll, +1 investment difficulty)</option></select></label>
-        <label>Base difficulty<input id="f_fdiff" type="number" min="3" max="10"></label>
-        <label>Successes needed<input id="f_fneed" type="number" min="0" max="60"></label>
-        <label>Materials<select id="f_mat">
-          <option value="1">Crappy (+1)</option><option value="0">Good (0)</option><option value="-1">Best (−1)</option></select></label>
-        <label>Workshop<select id="f_shop">
-          <option value="3">Improvised, badly (+3)</option><option value="2">Improvised (+2)</option><option value="1">Makeshift (+1)</option>
-          <option value="0">Ordinary tools (0)</option><option value="-1">Good workshop (−1)</option><option value="-2">Well stocked (−2)</option><option value="-3">Superb workshop (−3)</option></select></label>
-        <label class="check"><input id="f_rush" type="checkbox"> Rush job (+2)</label>
-        <label class="check"><input id="f_xtime" type="checkbox"> Extra time (−1)</label>
-        <label class="check full"><input id="f_research" type="checkbox"> Extensive research (−2)</label>
       </div>
       <h3>Worked out for you</h3>
       <div class="derived" id="derived"></div>
@@ -224,7 +262,7 @@ input:disabled,select:disabled{opacity:.5}
         <label>Successes<input id="r_succ" type="number" min="0" max="20" value="0"></label>
         <label class="check"><input id="r_botch" type="checkbox"> Botch</label>
         <button id="addRoll" class="primary">Add roll</button>
-        <label>Quintessence spent<select id="r_q" title="Each point lowers this roll's difficulty by 1 (energy and investment only)">
+        <label>Quintessence spent<select id="r_q" title="Each point lowers this roll's difficulty by 1. Energy and investment rolls only, not the foundation.">
           <option value="0">None</option><option value="1">1 (−1)</option><option value="2">2 (−2)</option><option value="3">3 (−3)</option></select></label>
         <label class="check"><input id="r_wp" type="checkbox"> Willpower (+1 success)</label>
       </div>
@@ -240,7 +278,7 @@ input:disabled,select:disabled{opacity:.5}
     </section>
   </div>
 
-  <p class="footer">Cards are saved in this browser only. Use Copy summary to keep a record elsewhere or share it with your players. Energy rolls use the investment's base difficulty, before Resonance and purification. Quintessence spent on a roll lowers that roll's difficulty, within the ±3 cap. Willpower adds one success to a roll.</p>
+  <p class="footer">Cards are saved in this browser only. Use Copy summary to keep a record elsewhere or share it with your players. Foundation rolls are mundane craft rolls with their own difficulty; the roll limit, the 0-success penalty and Paradox only apply to the energy and investment rolls. Energy rolls use the investment's base difficulty, before Resonance and purification. Quintessence spent on an energy or investment roll lowers that roll's difficulty, within the ±3 cap. Willpower adds one success to any roll.</p>
 </div>
 
 <script>
@@ -320,6 +358,7 @@ function calc(c){
   const sTh = thresh(sBase + (c.wracked?1:0)), sNeed = sBase + sTh.extra;
   return {t,dots,props,highest,wArete,qHeld,qNeed,eNeed,baseRaw,mods,invRaw,iNeedBase,wpCost,pq,limit,cost,isF,unw,mTh,mNeed,sTh,sNeed};
 }
+function sgn(n){ return n>0 ? `+${n}` : n<0 ? `−${-n}` : "0"; }
 function clamp(v,a,b){ return Math.min(b,Math.max(a,v)); }
 function thresh(d){ const dd = Math.max(3,d); return dd>9 ? {diff:9, extra:dd-9} : {diff:dd, extra:0}; }
 
@@ -387,25 +426,35 @@ function paradoxFor(c,k,st){
 function opt(sel, list, val){ sel.innerHTML = list.map(v=>`<option${v===val?" selected":""}>${esc(v)}</option>`).join(""); }
 function esc(s){ return String(s).replace(/[&<>"]/g, ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch])); }
 
-const FIELDS = ["name","type","dots","effect","sphere","extras","push","arete","wp","where","res","pur","found","factory","fdiff","fneed","mat","shop","rush","xtime","research","spirit","swp","wracked","pact"];
-const FDEFAULTS = {mat:"0", shop:"0", rush:false, xtime:false, research:false, found:"made", spirit:"unwilling", swp:5, wracked:false, pact:false};
+const FIELDS = ["name","type","dots","effect","sphere","extras","push","arete","wp","where","res","pur","found","factory","fpool","fjob","fdiff","fneed","mat","shop","rush","xtime","research","spirit","swp","wracked","pact"];
+const FDEFAULTS = {fpool:"", mat:"0", shop:"0", rush:false, xtime:false, research:false, found:"made", spirit:"unwilling", swp:5, wracked:false, pact:false};
+function foundMode(c){ return c.found || (c.skip ? "skip" : "made"); }
 function foundNeed(c, t){
-  const full = Math.max(+c.fneed||0, t.minFound||0);
-  const mode = c.found || (c.skip ? "skip" : "made");
-  return mode==="skip" ? 0 : mode==="bought" ? Math.ceil(full/2) : full;
+  // Bought foundations need half the job's successes. Past difficulty 9, each extra point is one more success.
+  const mode = foundMode(c);
+  if(mode==="skip") return 0;
+  const job = +c.fneed||0;
+  const need = (mode==="bought" ? Math.ceil(job/2) : job) + foundDiff(c).extra;
+  return Math.max(need, t.minFound||0);
 }
+function foundMods(c){ return (+(c.mat??0)) + (+(c.shop??0)) + (c.rush?2:0) + (c.xtime?-1:0) + (c.research?-2:0); }
 function foundDiff(c){
-  const m = (+(c.mat??0)) + (+(c.shop??0)) + (c.rush?2:0) + (c.xtime?-1:0) + (c.research?-2:0);
-  return thresh((+c.fdiff||6) + clamp(m,-3,3));
+  return thresh((+c.fdiff||6) + clamp(foundMods(c),-3,3));
 }
 function loadForm(c){
   opt($("f_type"), Object.keys(TYPES), c.type);
+  if(c.fjob===undefined || c.fjob==="custom"){ const key=`${c.fdiff}|${c.fneed}`; c.fjob = [...$("f_fjob").options].some(o=>o.value===key) ? key : "custom"; }
   Object.keys(FDEFAULTS).forEach(f=>{ if(c[f]===undefined) c[f]=FDEFAULTS[f]; });
   FIELDS.forEach(f=>{ const el=$("f_"+f); if(!el) return; if(el.type==="checkbox") el.checked=!!c[f]; else el.value=c[f]; });
 }
 FIELDS.forEach(f=>{
   const el=$("f_"+f); if(!el) return;
-  el.addEventListener("input", ()=>{ const c=card(); c[f] = el.type==="checkbox" ? el.checked : (el.type==="number" ? (el.value===""?"":+el.value) : el.value); save(); render(false); });
+  el.addEventListener("input", ()=>{
+    const c=card(); c[f] = el.type==="checkbox" ? el.checked : (el.type==="number" ? (el.value===""?"":+el.value) : el.value);
+    if(f==="fjob" && c.fjob!=="custom"){ const [d,n]=c.fjob.split("|").map(Number); c.fdiff=d; c.fneed=n; $("f_fdiff").value=d; $("f_fneed").value=n; }
+    if((f==="fdiff"||f==="fneed") && c.fjob!=="custom" && c.fjob!==`${c.fdiff}|${c.fneed}`){ c.fjob="custom"; $("f_fjob").value="custom"; }
+    save(); render(false);
+  });
 });
 
 function render(reloadForm=true){
@@ -415,15 +464,45 @@ function render(reloadForm=true){
   const k = calc(c), st = run(c,k);
   $("factoryWrap").hidden = !k.t.factory;
   $("fetishWrap").hidden = !k.isF;
+  $("magickH").textContent = k.isF ? "Step 3: binding the spirit" : k.t.energy ? "Steps 2 and 3: energy and investment" : "Step 3: investment";
+  $("magickHelp").textContent = k.isF ? "No energy step: the Fetish runs on its spirit. Spirit 4 binds it in, by a Pact with a willing spirit or a Contest of Wills with an unwilling one."
+    : (k.t.energy ? "The magick part: extended Arete rolls that pour in Quintessence, then seal the Effects in." : "No energy step for this type: the Tass fused into it is its Quintessence. The investment is an extended Arete roll.") + " These rolls count toward the roll limit and Paradox.";
   $("swpWrap").hidden = $("wrackWrap").hidden = !k.unw;
   $("pactWrap").hidden = !(k.isF && !k.unw);
-  const stepOpts = [["foundation","1. Foundation"],["energy","2. Energy"]].concat(
+  const stepOpts = (foundMode(c)==="skip" ? [] : [["foundation","1. Foundation"]]).concat([["energy","2. Energy"]]).concat(
     k.unw ? [["binding","3. Binding: mage's Arete"],["spirit","3. Binding: spirit's Willpower"]] : k.isF ? [] : [["investment","3. Investment"]]);
   const prevStep = $("r_step").value;
   $("r_step").innerHTML = stepOpts.map(([v,l])=>`<option value="${v}">${l}</option>`).join("");
   if(stepOpts.some(([v])=>v===prevStep)) $("r_step").value = prevStep;
 
-  const fNeed = foundNeed(c, k.t);
+  const fNeed = foundNeed(c, k.t), fMode = foundMode(c), skipF = fMode==="skip";
+  $("foundFields").hidden = skipF;
+  $("fdiffWrap").hidden = $("fneedWrap").hidden = c.fjob!=="custom";
+  $("foundHint").textContent = {
+    made: "Full foundation roll.",
+    bought: "Something bought, found or harvested (a shop ring, a raw piece of Tass), then engraved, rewired or blessed. Half the successes, since the hard work is done.",
+    skip: "Something bought, found or harvested, used with no personal touch. No foundation roll, but +1 to the investment difficulty, and a botched investment can leave it with a flaw."
+  }[fMode];
+  { const fm = foundMods(c), fmc = clamp(fm,-3,3);
+    const parts = [];
+    if(+c.mat) parts.push(`materials ${sgn(+c.mat)}`); if(+c.shop) parts.push(`workshop ${sgn(+c.shop)}`);
+    if(c.rush) parts.push("rush +2"); if(c.xtime) parts.push("extra time −1"); if(c.research) parts.push("research −2");
+    $("condSum").textContent = parts.length ? `${sgn(fmc)} to difficulty (${parts.join(", ")}${fm!==fmc?", capped":""})` : "none, ordinary conditions";
+    const job = +c.fneed||0;
+    const rows = skipF ? [
+      ["Foundation roll", "none"],
+      ["Investment difficulty", "+1 (no personal touch)"]
+    ] : [
+      [`Roll ${c.fpool?esc(c.fpool):"Attribute + Ability"} at`, `difficulty ${st.fd.diff}`],
+      ["Successes needed", `${fNeed}`],
+      ["Each roll takes", "an hour or two"]
+    ];
+    const why = skipF ? "" : [
+      `Difficulty: job ${+c.fdiff||6}${fmc?` ${sgn(fmc)} conditions`:""}${st.fd.extra?`, past 9 so it stays at 9 and adds ${st.fd.extra} success${st.fd.extra>1?"es":""}`:""}.`,
+      fMode==="bought" ? `Successes: half of the job's ${job}, rounded up${st.fd.extra?`, plus ${st.fd.extra}`:""}.` : "",
+      k.t.minFound ? `A ${esc(c.type)} needs at least ${k.t.minFound} foundation successes.` : ""
+    ].filter(Boolean).join(" ");
+    $("foundSum").innerHTML = rows.map(([a,b])=>`<div class="row"><span>${a}</span><b><span>${b}</span></b></div>`).join("") + (why?`<span class="hint">${why}</span>`:""); }
   const invTh = thresh(k.invRaw), baseTh = thresh(k.baseRaw);
   const iNeed = k.iNeedBase + invTh.extra;
   const eNeed = k.eNeed + (k.t.energy ? baseTh.extra : 0);
@@ -433,7 +512,6 @@ function render(reloadForm=true){
     ["Quintessence held", k.qHeld || "None"],
     ["Quintessence to make", k.t.energy ? k.qNeed : "None"],
     ["Highest Sphere", k.highest],
-    ["Foundation difficulty", st.fd.diff + (st.fd.extra?` +${st.fd.extra}`:"")],
     ["Energy difficulty", k.t.energy ? baseTh.diff + (baseTh.extra?` +${baseTh.extra}`:"") : "—"],
     ...(k.unw ? [["Mage rolls Arete at", `${k.mTh.diff}, needs ${k.mNeed}`], ["Spirit rolls Willpower at", `${k.sTh.diff}, needs ${k.sNeed}`]]
       : k.isF ? [["Binding", "Pact, no roll"]]
@@ -445,14 +523,15 @@ function render(reloadForm=true){
   ];
   $("derived").innerHTML = derived.map(([l,v])=>`<div class="stat"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
 
-  const notes = [k.t.note];
-  if(c.found==="bought") notes.push("Bought foundation: the personalising roll needs half the usual successes."); if(c.found==="skip") notes.push("Bought foundation used as it is: no foundation roll, +1 to the investment difficulty, and you can give it a flaw if the investment goes badly."); if(Math.abs((+c.res)+(+c.pur)+(c.found==="skip"?1:0))>3) notes.push("Modifiers are capped at ±3 in total.");
+  const notes = [k.t.note]; let warn0 = "";
+  if(skipF) notes.push("Used as it is: there's no foundation roll, but with no personal touch the investment is at +1 difficulty, and you can give it a flaw if the investment goes badly.");
+  if(skipF && k.t.minFound) warn0 = `A ${c.type} needs ${k.t.minFound}+ successes on foundation rolls, so it can't skip the foundation.`; if(Math.abs((+c.res)+(+c.pur)+(c.found==="skip"?1:0))>3) notes.push("Modifiers are capped at ±3 in total.");
   if(k.isF && !k.unw) notes.push("A willing spirit is bound through Bargaining and the Pact (see the Summoning, Bargaining and Binding page). Tick \"The Pact is sealed\" once the deal is struck.");
   if(k.unw) notes.push("Contest of Wills: the mage rolls Arete at the spirit's Willpower, the spirit rolls Willpower at the mage's Arete. Whoever gets there first wins. No Willpower or Quintessence can be spent, and a 0-success roll is just no progress. At 0 Essence the spirit discorporates and can't be bound.");
   if(k.unw && st.outcome==="bound") notes.push("Bound. An unwilling spirit leaves the Fetish with a flaw: give it one.");
   if(k.unw && st.outcome==="grudge") notes.push("The spirit botched: it submits, but holds a grudge. Give the Fetish a flaw.");
   if(!k.isF && invTh.extra) notes.push(`Difficulty passes 9, so it stays at 9 and needs ${invTh.extra} extra success${invTh.extra>1?"es":""}.`);
-  const warn = [];
+  const warn = warn0 ? [warn0] : [];
   if(k.highest > +c.arete) warn.push(`The maker needs Arete ${k.highest} or more: Spheres can't go higher than Arete.`);
   if(typeof k.wArete==="number" && k.t.arete!=="maker" && +c.arete < k.wArete) warn.push(`The maker's Arete must be at least the Wonder's Arete (${k.wArete}).`);
   if(k.t.minArete && +c.arete < k.t.minArete) warn.push(`A ${c.type} needs a maker with Arete ${k.t.minArete} or more.`);
@@ -462,7 +541,7 @@ function render(reloadForm=true){
   $("notes").innerHTML = notes.map(n=>`<div class="note">${esc(n)}</div>`).join("") + warn.map(n=>`<div class="note bad">${esc(n)}</div>`).join("");
 
   const steps = [
-    ["1. Foundation", st.f, fNeed, true],
+    ["1. Foundation", st.f, fNeed, !skipF, skipF ? "Skipped: bought and used as it is" : ""],
     ["2. Energy", st.e, eNeed, k.t.energy, k.t.energy ? `${Math.min(st.e*2,k.qNeed)} of ${k.qNeed} Quintessence` : "Not needed for this type"],
     ...(k.unw ? [["3. Binding: mage", st.bm, k.mNeed, true], ["Spirit's resistance", st.bs, k.sNeed, true]]
       : k.isF ? [["3. Binding", c.pact?1:0, 1, true, c.pact ? "Pact sealed" : "Pact through Bargaining"]]
@@ -502,7 +581,7 @@ function render(reloadForm=true){
     const extras = contest ? (late ? "after the contest ended" : "") : [orig.q?`Q${orig.q}`:"", orig.w?"WP":""].filter(Boolean).join(", ");
     const res = (r.b ? (c.saved===i ? `<span class="chip warn">Botch, saved</span>` : `<span class="chip bad">Botch</span>`) : (+r.s===0 && r.step!=="foundation" && !contest ? `0 <span class="empty">(+1 diff)</span>` : r.s)) + (extras?` <span class="empty">${extras}</span>`:"");
     return `<tr><td class="num">${i+1}</td><td>${STEPNAME[r.step]||r.step}</td><td class="num">${diffShown}</td><td class="num">${res}</td><td><button data-del="${i}" aria-label="Remove roll ${i+1}">Remove</button></td></tr>`;
-  }).join("") : `<tr><td colspan="5" class="empty">No rolls yet. Log the first foundation roll above.</td></tr>`;
+  }).join("") : `<tr><td colspan="5" class="empty">No rolls yet. ${foundMode(c)==="skip"?"Log the first energy roll above.":"Log the first foundation roll above."}</td></tr>`;
 
   // Botch handling
   const firstBotch = c.rolls.findIndex(r=>r.b && ["energy","investment"].includes(r.step));
@@ -541,9 +620,11 @@ $("addRoll").onclick = ()=>{
   save(); render(false);
 };
 function syncRollExtras(){
-  const contest = ["binding","spirit"].includes($("r_step").value);
-  $("r_q").disabled = $("r_wp").disabled = contest;
-  if(contest){ $("r_q").value = "0"; $("r_wp").checked = false; }
+  const step = $("r_step").value, contest = ["binding","spirit"].includes(step);
+  $("r_q").disabled = contest || step==="foundation";
+  $("r_wp").disabled = contest;
+  if($("r_q").disabled) $("r_q").value = "0";
+  if(contest) $("r_wp").checked = false;
 }
 $("r_step").addEventListener("change", syncRollExtras);
 $("cardPick").onchange =e=>{ state.current = e.target.value; save(); render(); };
@@ -599,7 +680,7 @@ $("copyCard").onclick = ()=>{
     `${c.name} (${c.type} ${"•".repeat(k.dots)})`,
     `Effect: ${c.effect||"—"}`,
     `Arete ${k.wArete}, holds ${k.qHeld||"no"} Quintessence, ${k.cost} pts if bought`,
-    `Foundation: ${st.f}/${fNeed} at difficulty ${st.fd.diff}`,
+    foundMode(c)==="skip" ? `Foundation: bought and used as it is (+1 investment difficulty)` : `Foundation: ${st.f}/${fNeed} at difficulty ${st.fd.diff}${c.fpool?` (${c.fpool})`:""}${foundMode(c)==="bought"?", bought and personalised":""}`,
     k.t.energy ? `Energy: ${st.e}/${k.eNeed+baseTh.extra} successes (${Math.min(st.e*2,k.qNeed)}/${k.qNeed} Quintessence)` : `Energy: not needed`,
     k.unw ? `Binding (Contest of Wills): mage ${st.bm}/${k.mNeed} at ${k.mTh.diff}, spirit ${st.bs}/${k.sNeed} at ${k.sTh.diff}${st.outcome?` (${({bound:"bound",grudge:"bound, holds a grudge",free:"spirit broke free, +1 Rage",run:"mage botched"})[st.outcome]})`:""}`
       : k.isF ? `Binding: Pact ${c.pact?"sealed":"not yet sealed"}`
