@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mind and Influence Helper</title>
+<meta name="description" content="Reading minds, puppeting, memories, triggers and mind blasts, with difficulty set by the target's Willpower.">
+<meta name="theme-color" content="#7b3d86">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Neffable Mage Tools">
+<meta property="og:title" content="Mind and Influence Helper">
+<meta property="og:description" content="Reading minds, puppeting, memories, triggers and mind blasts, with difficulty set by the target's Willpower.">
+<meta property="og:url" content="https://neffable.github.io/neffable-mage-tools/influence/">
+<meta property="og:image" content="https://neffable.github.io/neffable-mage-tools/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon.png">
+<script>
+/* Discord Activity support. Outside Discord this does nothing.
+   Discord opens Activities with frame_id in the address; it is carried along on links between tools. */
+(function(){
+  var CLIENT_ID = "1576439111961542676";
+  var q = new URLSearchParams(location.search);
+  if (!q.has("frame_id")) return;
+  document.documentElement.classList.add("in-discord");
+  document.addEventListener("click", function(e){
+    var a = e.target.closest && e.target.closest("a[href]");
+    if (!a || a.getAttribute("href").charAt(0) === "#") return;
+    var u = new URL(a.href, location.href);
+    if (u.origin !== location.origin) return;
+    if (!u.searchParams.has("frame_id")) { q.forEach(function(v,k){ u.searchParams.set(k,v); }); a.href = u.toString(); }
+  }, true);
+  var s = document.createElement("script");
+  s.src = "../discord-sdk.js";
+  s.onload = function(){
+    try { var sdk = new window.DiscordSDK(CLIENT_ID); sdk.ready().then(function(){ window.discordSdk = sdk; }).catch(function(e){ console.warn("Discord handshake failed", e); }); }
+    catch(e) { console.warn("Discord SDK error", e); }
+  };
+  document.head.appendChild(s);
+})();
+</script>
+<style>
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:500 700;font-display:swap;src:url(../fonts/fraunces-normal-500-700.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:400 600;font-display:swap;src:url(../fonts/inter-normal-400-500-600.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/jetbrains-mono-normal-500.woff2) format("woff2")}
+
+/* Layout: inputs on the left, the worked result on the right; stacks on phones. */
+:root{
+  --bg:#eef0f5; --surface:#ffffff; --ink:#1b1e2b; --muted:#5d6378; --line:#d6d9e4;
+  --brass:#8f6516; --brass-soft:#f3e7cc; --good:#2f7a4c; --warn:#a35d10; --bad:#b0322f;
+  --chip-good:#dcefe3; --chip-warn:#f8e6cf; --chip-bad:#f6dcdb;
+  --display:"Fraunces", Georgia, "Times New Roman", serif;
+  --body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12141c; --surface:#1b1e29; --ink:#e7e8ef; --muted:#9aa0b5; --line:#2e3242;
+  --brass:#e0b45a; --brass-soft:#3a3020; --good:#6fca93; --warn:#f0a95a; --bad:#f08a86;
+  --chip-good:#1f3a2a; --chip-warn:#3d2c17; --chip-bad:#432221; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12141c; --surface:#1b1e29; --ink:#e7e8ef; --muted:#9aa0b5; --line:#2e3242;
+  --brass:#e0b45a; --brass-soft:#3a3020; --good:#6fca93; --warn:#f0a95a; --bad:#f08a86;
+  --chip-good:#1f3a2a; --chip-warn:#3d2c17; --chip-bad:#432221; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;font-weight:700}
+h1{font-size:1.9rem;letter-spacing:-.01em}
+h2{font-size:1.15rem}
+h3{font-size:.78rem;font-family:var(--body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+p{margin:0}
+.lede{color:var(--muted);max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:500 14px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer}
+button:hover{border-color:var(--brass)}
+button.primary{background:var(--brass);border-color:var(--brass);color:var(--surface)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+input,select{font:14px var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 9px;width:100%;min-width:0}
+input[type=checkbox]{width:auto;accent-color:var(--brass)}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:18px;min-width:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.fields .full{grid-column:1/-1}
+@media (max-width:460px){.fields{grid-template-columns:minmax(0,1fr)}}
+label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted);font-weight:500}
+label.check{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:.88rem}
+.hint{font-size:.8rem;color:var(--muted)}
+/* Spheres */
+.spheres{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 14px}
+.sph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0}
+.sph .n{font-size:.9rem}
+.sph.top .n{font-weight:600;color:var(--brass)}
+.dots{display:flex;gap:3px}
+.dot{width:22px;height:22px;border-radius:50%;padding:0;border:1.5px solid var(--muted);background:transparent}
+.dot.on{background:var(--brass);border-color:var(--brass)}
+/* Modifiers */
+.mods{display:flex;flex-direction:column;gap:12px}
+.modgroup{display:flex;flex-direction:column;gap:6px}
+.mod{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:10px;align-items:center;font-size:.88rem}
+.mod select,.mod input{padding:5px 7px}
+.mod.active span{color:var(--brass);font-weight:600}
+.modtotal{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.88rem;border-top:1px solid var(--line);padding-top:10px}
+.modtotal b{font-family:var(--mono)}
+details>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"+";font-family:var(--mono);color:var(--muted)}
+details[open]>summary::after{content:"\2212"}
+details[open]>summary{margin-bottom:12px}
+/* Buckets */
+.buckets{display:flex;flex-direction:column;gap:10px}
+.bucket{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+.bucket .bn{font-weight:600}
+.bucket .bd{grid-column:1/2;font-size:.8rem;color:var(--muted)}
+.bucket.off{opacity:.5}
+.step{display:flex;align-items:center;gap:6px;grid-row:1/3;grid-column:2}
+.step button{width:34px;height:34px;padding:0;font:600 1.05rem var(--mono)}
+.step output{min-width:2ch;text-align:center;font:500 1.1rem var(--mono);font-variant-numeric:tabular-nums}
+/* Result */
+.result{position:sticky;top:12px}
+@media (max-width:860px){.result{position:static}}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:var(--bg);min-width:0}
+.stat b{display:block;font:500 1.6rem var(--mono);font-variant-numeric:tabular-nums;line-height:1.2}
+.stat span{font-size:.75rem;color:var(--muted)}
+.stat.hero{background:var(--brass-soft);border-color:var(--brass)}
+.stat.hero b{color:var(--brass)}
+@media (max-width:420px){.big{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.big .stat.hero{grid-column:1/-1}}
+.lines{display:flex;flex-direction:column;font-size:.88rem}
+.line{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.line:last-child{border-bottom:0}
+.line span:last-child{text-align:right;font-weight:500}
+.notes{display:flex;flex-direction:column;gap:6px;font-size:.85rem}
+.note{padding:7px 10px;border-radius:7px;background:var(--brass-soft)}
+.note.bad{background:var(--chip-bad);color:var(--bad)}
+.note.good{background:var(--chip-good);color:var(--good)}
+.chip{display:inline-block;font:600 .75rem var(--body);padding:3px 9px;border-radius:99px;letter-spacing:.03em}
+.chip.good{background:var(--chip-good);color:var(--good)}
+.chip.warn{background:var(--chip-warn);color:var(--warn)}
+.chip.bad{background:var(--chip-bad);color:var(--bad)}
+.dice{display:flex;flex-wrap:wrap;gap:5px}
+.die{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;font:500 .9rem var(--mono);border:1px solid var(--line);background:var(--bg)}
+.die.s{background:var(--chip-good);color:var(--good);border-color:transparent}
+.die.o{background:var(--chip-bad);color:var(--bad);border-color:transparent}
+.rollrow{display:grid;grid-template-columns:120px auto;gap:10px;align-items:end}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip.sph{background:var(--brass-soft);color:var(--brass);font-family:var(--mono);font-weight:500}
+.note a{color:inherit;font-weight:600}
+.flow{display:flex;flex-direction:column;gap:8px;counter-reset:st}
+.fs{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;font-size:.9rem}
+.fs::before{counter-increment:st;content:counter(st);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--brass-soft);color:var(--brass);font:600 .8rem var(--mono)}
+.fs.bad::before{background:var(--chip-bad);color:var(--bad)}
+.fs.good::before{background:var(--chip-good);color:var(--good)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{border-radius:99px;padding:6px 12px}
+.tabs button[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:var(--surface)}
+</style>
+</head>
+<body>
+
+<script>
+const WHO=[["person","An ordinary person"],["mage","A mage or one of the Night-Folk"],["elder","An elder, or a vampire who dominates minds"],["crowd","A crowd of ordinary people"],["gsneak","A group of mages or Night-Folk, sneakily"],["gblat","A group of mages or Night-Folk, blatantly"]];
+const DURL=[["0","One scene (from the 2 base successes)"],["1","One day (+1)"],["2","One story (+2)"],["3","Six months (+3)"],["4","Storyteller's option (+4)"]];
+const tgt=[["sel","who","Who",WHO,"person","full"],["num","wp","Their Willpower (strongest in a group)",1,10,5],["chk","unwilling","It's something they don't want to do (+3)",false]];
+const ext=[["num","targets","Extra people (+1 each)",0,20,0],["sel","dur","How long",DURL,"0","full"],["chk","far","From a distance (Correspondence at least the Mind rank)",false,"full"]];
+function wpBase(o,min4){
+  const w=+o.wp;let b,l;
+  if(o.who==="person"){b=Math.max(min4?4:1,w)+(o.unwilling?3:0);l=`Willpower ${w}${min4&&w<4?" (minimum 4)":""}${o.unwilling?" + 3 unwilling":""}`}
+  else if(o.who==="mage"){b=w+3+(o.unwilling?3:0);l=`Willpower ${w} + 3${o.unwilling?" + 3 forcing":""}`}
+  else if(o.who==="elder"){b=w+5+(o.unwilling?3:0);l=`Willpower ${w} + 5${o.unwilling?" + 3 forcing":""}`}
+  else if(o.who==="gsneak"){b=Math.max(5,w)+3;l=`group Willpower ${Math.max(5,w)} + 3`}
+  else if(o.who==="gblat"){b=Math.max(5,w)+5;l=`group Willpower ${Math.max(5,w)} + 5`}
+  else return null;
+  return {base:b,baseLabel:l};
+}
+function common(o,sp,parts,r){
+  const mind=Math.max(sp.Mind||0,sp.Life||0,sp.Entropy||0);
+  if(o.targets)parts.push([+o.targets,"for extra people"]);if(+o.dur)parts.push([+o.dur,"in Duration"]);
+  if(o.far)sp.Correspondence=Math.max(mind,2);
+  const b=wpBase(o,r.min4);const N=r.notes||[];
+  if(b){Object.assign(r,b);N.push(["","Against one person (or a group of Night-Folk) the target's will sets the difficulty. It's a base difficulty, outside the ±3 cap."])}
+  else N.push(["","Against a crowd, use the usual coincidental or vulgar difficulty. Shepherding a crowd is easier than commanding one stubborn person."]);
+  if(o.who!=="crowd")N.push(["",`To resist, a target who knows they're under attack rolls Willpower at difficulty 6 and needs more successes than the mage.`]);
+  r.notes=N;r.sp=sp;r.parts=parts;return r;
+}
+window.TOOL={title:"Mind and Influence Helper",key:"neffable-influence",placeholder:"e.g. Nix talks a bouncer into letting her in",
+lede:"Reading, swaying, controlling and blasting minds. The helper sets the Willpower-based difficulty (+3 unwilling, +3 or +5 for mages and Night-Folk), the successes, and what the target can do about it.",
+example:{mode:"puppet",name:"Nix makes a bouncer hand over his keys and walk off the job",o:{who:"person",wp:4,ctrl:"force"}},
+modes:[
+{id:"read",group:"Subtle",label:"Read or shift a mood",hint:"Simple Effects on one person use their Willpower, minimum 4. Another person always needs at least 2 successes.",
+ fields:[["sel","eff","Effect",[["Mind:1","Read their emotional state (Mind 1)"],["Mind:2","Read surface thoughts (Mind 2)"],["Mind:2m","Shift their mood (Mind 2)"],["Life:3","Shift their mood through body chemistry (Life 3)"],["Mind:3","Real telepathy or entering dreams (Mind 3)"]],"Mind:2","full"]].concat(tgt,ext),
+ calc:o=>{const [s,v]=o.eff.split(":");const sp={};sp[s]=parseInt(v);return common(o,sp,[[2,"for another person"]],{min4:true,look:"coin",lookNote:"Mind Effects are usually coincidental."})}},
+{id:"chem",group:"Subtle",label:"Tweak chemistry",hint:"Pheromones, adrenaline, endorphins. Each success lowers a related Attribute + Ability roll by 1, to −3. Needs 3 dots in a fitting Ability (Medicine, Science) or the result only looks right.",
+ fields:[["sel","whose","Whose chemistry",[["self","Your own (Life 2)"],["other","Someone else's (Life 3)"]],"self","full"],["num","s","Successes wanted (−1 each, max 3)",1,3,2]],
+ calc:o=>{const n=Math.min(3,o.s);return {sp:{Life:o.whose==="self"?2:3},parts:[[Math.max(o.whose==="other"?2:1,n),o.whose==="other"?"(another person, at least 2)":"for the boost"]],look:"coin",lines:[["Roll bonus",`−${n} on a related Attribute + Ability roll`]],notes:[["","Easy tasks can simply succeed. Coincidental, unless the mage is stupidly obvious about drastic results."]]}}},
+{id:"sleep",group:"Subtle",label:"Sleep spell",hint:"Each extra person is a Target.",
+ fields:[["sel","eff","How",[["Mind:2","Suggest a nap to someone tired (Mind 2)"],["Mind:3","Lull them toward sleep (Mind 3)"],["Mind:4","Instant slumber (Mind 4)"],["Life:3","Drowsy through body chemistry (Life 3)"],["Life:4","Awake to asleep (Life 4)"]],"Mind:3","full"]].concat(tgt,ext),
+ calc:o=>{const [s,v]=o.eff.split(":");const sp={};sp[s]=+v;return common(o,sp,[[2,"for another person"]],{min4:true})}},
+{id:"puppet",group:"Control",label:"Puppetry (mind control)",hint:"Mind 4 takes control; Mind 5 rewrites the person. Seducing someone into your control is coincidental; suddenly yanking the strings is vulgar.",
+ fields:[["sel","ctrl","How much control",[["nudge","A nudge toward what they were inclined to do (2 or 3)"],["force","Force: something they'd never do (1 per Willpower, min 2)"],["total","Total command, and they won't remember (10, or 2 per Willpower if 6+)"]],"nudge","full"],["sel","who","Who",WHO.slice(0,3),"person","full"],["num","wp","Their Willpower",1,10,4]].concat(ext),
+ calc:o=>{const w=+o.wp;let s,lab;if(o.ctrl==="nudge"){s=2;lab="for a nudge (2 or 3)"}else if(o.ctrl==="force"){s=Math.max(2,w);lab=`for force (1 per Willpower)`}else{s=w>=6?2*w:10;lab=w>=6?"for total command (2 per Willpower)":"for total command"}
+  const oo=Object.assign({},o,{unwilling:o.ctrl!=="nudge"});return common(oo,{Mind:o.ctrl==="total"?5:4},[[s,lab]],{min4:false})}},
+{id:"memory",group:"Control",label:"Forge or erase memories",hint:"Willpower if they're willing or don't notice, Willpower +3 if unwilling. They can resist.",
+ fields:[["sel","size","How much",[["fog","Fog a brief event, nothing rewritten (Mind 3, a suggested ruling)"],["small","One small memory: 'I was never here' (Mind 4, 2 successes)"],["big","Extensive wipes or overlays (Mind 5, 5 or more)"]],"small","full"]].concat(tgt,ext),
+ calc:o=>{const map={fog:[3,2],small:[4,2],big:[5,5]}[o.size];const r=common(o,{Mind:map[0]},[[map[1],o.size==="big"?"for an extensive change":"for one memory"]],{min4:false});if(o.size==="big")r.notes.push(["","Extensive changes can leave the target confused and traumatised."]);return r}},
+{id:"trigger",group:"Control",label:"Trigger conditioning",hint:"Add Time 4 to any Mind Effect to install a trigger: a phrase, a sensation, a code word, a set time.",
+ fields:[["sel","rank","The Mind Effect",[["2","Mind 2"],["3","Mind 3"],["4","Mind 4"],["5","Mind 5"]],"4","full"]].concat(tgt,ext),
+ calc:o=>{const r=common(o,{Mind:+o.rank,Time:4},[[2,"for another person"]],{min4:false});r.lines=[["When it goes off","Target rolls Willpower at difficulty 8. Success resists; failure carries it out."]];return r}},
+{id:"surge",group:"Assault",label:"Emotional surge or chill",hint:"Floods them with despair, fury or lust, or drops them into deep calm. Each success takes 1 temporary Willpower.",
+ fields:[["sel","how","How",[["mind","Through the mind (Mind 2): their Willpower"],["life","Through body chemistry (Life 3): their Stamina + 3"]],"mind","full"],["sel","mood","Against their current mood?",[["3","Fights it hard (+3)"],["2","+2"],["1","+1"],["0","Neutral"],["-1","Feeds it (−1)"],["-2","−2"],["-3","Feeds it hard (−3)"]],"0","full"],["num","wp","Their Willpower",1,10,5],["num","stam","Their Stamina",1,10,2],["num","s","Successes you expect",0,20,3]],
+ calc:o=>{let b,l;if(o.how==="life"){b=+o.stam+3;l=`Stamina ${o.stam} + 3`}else{b=+o.wp;l=`Willpower ${o.wp}`}
+  return {sp:o.how==="life"?{Life:3}:{Mind:2},parts:[[2,"for another person"]],base:b,baseLabel:l,capMods:+o.mood,hide:o.how==="life"?[]:["stam"],
+  lines:[["Willpower lost",`${o.s} temporary`],["Takes over?",o.s>o.wp?"Yes: more successes than their permanent Willpower":`Not yet: needs more than ${o.wp}`]]}}},
+{id:"overload",group:"Assault",label:"Overload (stun)",hint:"Successes equal to or above their Willpower stun them; each success over is another turn. Stunned characters lose one die per success if they have to act.",
+ fields:[["sel","how","How",[["mind","Mind 3 (or Entropy 4 / Mind 2): their Willpower"],["life","Life 3 / Correspondence 3 on the nerves: Stamina + 3"]],"mind","full"],["num","wp","Their Willpower",1,10,5],["num","stam","Their Stamina",1,10,2],["num","s","Successes rolled",0,20,6]],
+ calc:o=>{const life=o.how==="life";const thr=life?+o.stam+3:+o.wp;const turns=o.s>=o.wp?o.s-o.wp+1:0;
+  return {sp:life?{Life:3,Correspondence:3}:{Mind:3},parts:[[2,"for another person"]],base:thr,baseLabel:life?`Stamina ${o.stam} + 3`:`Willpower ${o.wp}`,hide:life?[]:["stam"],
+   lines:[["Stunned",turns?`${turns} turn${turns>1?"s":""}`:`no (needs ${o.wp} or more)`]],lookNote:"Vulgar unless the mage has a convincing instrument: loud music, flashing lights."}}},
+{id:"blast",group:"Assault",label:"Psychic blast or shatter",hint:"Damage by Dividing Successes: 2 successes for 2 health levels, 2 more per extra success. Psychic attacks can't be soaked; only a Mind shield helps.",
+ fields:[["sel","kind","Attack",[["blast","Psychic blast: bashing (Mind 3)"],["shatter","Psychic shatter: aggravated (Life 3 / Mind 3, or Mind 3 / Prime 2)"]],"blast","full"],["sel","who","Who",WHO.slice(0,3),"person","full"],["num","wp","Their Willpower",1,10,5],["num","dmg","Extra damage successes",0,10,0]],
+ calc:o=>{const lv=2+2*o.dmg;const r=common(Object.assign({},o,{targets:0,dur:"0",far:false}),o.kind==="blast"?{Mind:3}:{Life:3,Mind:3},[[2,"base (2 health levels)"]].concat(o.dmg?[[+o.dmg,"for extra damage"]]:[]),{min4:false,look:"vulg"});
+  r.lines=[["Damage",`${lv} ${o.kind==="blast"?"bashing":"aggravated"}, no soak`]];if(o.kind==="shatter")r.lines.push(["Trauma",`Survivors roll Willpower at difficulty ${Math.min(9,lv)} or carry a lasting mark`]);r.lookNote=o.kind==="blast"?"Vulgar, unlike most Mind Effects.":"Extremely vulgar.";return r}},
+{id:"possess",group:"Spirits",label:"Fight off a possessing spirit",hint:"An extended, resisted Willpower roll. Each side's difficulty is the other's Willpower; first to 10 successes wins. Past 9, Thresholds. One try per day.",
+ fields:[["num","host","Host's Willpower",1,10,8],["num","spirit","Spirit's Willpower",1,10,7]],
+ calc:o=>{const h=+o.host,s=+o.spirit;const hd=Math.min(9,s),sd=Math.min(9,h),he=Math.max(0,s-9),se=Math.max(0,h-9);
+  const N=[];if(h<=5)N.push(["bad","Most Sleepers (Willpower 5 or less) are stuck with their guest until it leaves or is exorcised."]);
+  return {noRoll:true,stats:[[hd,"Host rolls at"],[10,"Successes to win"],[sd,"Spirit rolls at"]],lines:[["Host",`Willpower ${h} dice at difficulty ${hd}${he?`, +${he} success per roll (threshold)`:""}`],["Spirit",`Willpower ${s} dice at difficulty ${sd}${se?`, +${se} success per roll (threshold)`:""}`],["Edge",h>s?"The host":h<s?"The spirit":"Even"]],notes:N}}}
+]};
+</script>
+<div class="wrap">
+  <header class="bar" style="justify-content:space-between">
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <h1 id="title"></h1>
+      <p class="lede" id="lede"></p>
+    </div>
+    <div class="bar"><button id="copy" type="button">Copy summary</button><button id="example" type="button">Show the example</button><button id="reset" type="button">Start blank</button></div>
+  </header>
+  <div class="grid">
+    <div class="col">
+      <section class="panel" aria-labelledby="h-eff">
+        <h2 id="h-eff">1. The Effect</h2>
+        <div class="fields">
+          <label class="full">What's happening?<input id="name"></label>
+          <label class="full">What the mage does<select id="mode"></select></label>
+        </div>
+        <div class="fields" id="opts"></div>
+        <p class="hint" id="modeHint"></p>
+      </section>
+      <section class="panel" aria-labelledby="h-mod" id="circ">
+        <h2 id="h-mod">2. Circumstances</h2>
+        <div class="fields">
+          <label id="lookW">How it looks
+            <select id="look"><option value="coin">Coincidental</option><option value="vulg">Vulgar</option></select>
+          </label>
+          <label class="check" style="align-self:end"><input type="checkbox" id="witness"> Sleepers are watching</label>
+          <label>Other modifiers (net)
+            <select id="mods"><option value="-3">−3</option><option value="-2">−2</option><option value="-1">−1</option><option value="0">0</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option></select>
+          </label>
+        </div>
+        <p class="hint" id="lookHint"></p>
+      </section>
+    </div>
+    <div class="col">
+      <section class="panel result" aria-labelledby="h-res" aria-live="polite">
+        <div class="bar" style="justify-content:space-between"><h2 id="h-res">3. The result</h2><span class="chip" id="lookChip"></span></div>
+        <div class="big">
+          <div class="stat"><b id="rA">7</b><span id="rAL">Roll at difficulty</span></div>
+          <div class="stat hero"><b id="rB">3</b><span id="rBL">Successes needed</span></div>
+          <div class="stat"><b id="rC">0</b><span id="rCL">Paradox if it works</span></div>
+        </div>
+        <div id="sphW"><h3 style="margin-bottom:6px">Spheres needed</h3><div class="chips" id="sph"></div></div>
+        <div class="lines" id="lines"></div>
+        <div class="notes" id="notes"></div>
+      </section>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+const T=window.TOOL;const $=id=>document.getElementById(id);
+const ORDER=["Correspondence","Entropy","Forces","Life","Matter","Mind","Prime","Spirit","Time"];
+const sg=v=>(v>0?"+":v<0?"−":"")+Math.abs(v);
+$("title").textContent=T.title;$("lede").textContent=T.lede;$("name").placeholder=T.placeholder||"";document.title=T.title;
+const groups={};T.modes.forEach(m=>{(groups[m.group]=groups[m.group]||[]).push(m)});
+$("mode").innerHTML=Object.entries(groups).map(([g,ms])=>`<optgroup label="${g}">${ms.map(m=>`<option value="${m.id}">${m.label}</option>`).join("")}</optgroup>`).join("");
+const MODE=id=>T.modes.find(m=>m.id===id);
+const defs=m=>Object.fromEntries((m.fields||[]).map(f=>[f[1],f[f[0]==="sel"?4:f[0]==="num"?5:3]]));
+const blank=()=>{const m=T.modes[0];return {name:"",mode:m.id,o:defs(m),look:"coin",witness:false,mods:0}};
+const example=()=>{const e=T.example;const m=MODE(e.mode);return Object.assign(blank(),{mode:e.mode,o:Object.assign(defs(m),e.o||{}),name:e.name,look:e.look||"coin",witness:!!e.witness})};
+let S=example();
+try{const v=JSON.parse(localStorage.getItem(T.key));if(v&&v.mode&&MODE(v.mode)){S=Object.assign(blank(),v);S.o=Object.assign(defs(MODE(v.mode)),v.o||{})}}catch(e){}
+const save=()=>{try{localStorage.setItem(T.key,JSON.stringify(S))}catch(e){}};
+let built=null;
+function build(){const m=MODE(S.mode);if(built===S.mode)return;built=S.mode;
+  $("opts").innerHTML=(m.fields||[]).map(f=>{const [t,id,label]=f;const cls=f[f.length-1]==="full"?"full":"";
+    if(t==="sel")return `<label class="${cls}" data-w="${id}">${label}<select data-o="${id}">${f[3].map(([v,x])=>`<option value="${v}">${x}</option>`).join("")}</select></label>`;
+    if(t==="num")return `<label class="${cls}" data-w="${id}">${label}<input data-o="${id}" type="number" min="${f[3]}" max="${f[4]}" inputmode="numeric"></label>`;
+    return `<label class="check ${cls}" data-w="${id}"><input data-o="${id}" type="checkbox"> ${label}</label>`}).join("");}
+function calc(){
+  const m=MODE(S.mode),o=S.o;const r=m.calc(o,S)||{};
+  const sp=r.sp||{};const top=Object.keys(sp).length?Math.max(...Object.values(sp)):0;
+  let look=r.look||"choose";const vul=look==="vulg"||(look==="choose"&&S.look==="vulg");
+  const add=vul?(S.witness?5:4):3;
+  const outside=r.base!=null;let base=outside?r.base:top+add;
+  const raw=(r.noMods?0:+S.mods)+(r.capMods||0);const net=Math.max(-3,Math.min(3,raw));
+  let diff=Math.max(r.floor||3,base+net);const thresh=Math.max(0,diff-9);
+  const parts=r.parts||[];const need0=parts.reduce((a,p)=>a+p[0],0);const need=(r.need!=null?r.need:need0)+thresh;
+  let pOk=vul?1:0;let pB=vul?(S.witness?2+2*top:1+top):top;
+  if(r.pOk!=null)pOk=r.pOk;if(r.pB!=null)pB=r.pB;
+  return Object.assign({},r,{sp,top,vul,add,outside,base,raw,net,diff,thresh,need,need0,pOk,pB,parts});
+}
+function render(){
+  build();const m=MODE(S.mode);
+  $("name").value=S.name;$("mode").value=S.mode;$("look").value=S.look;$("witness").checked=S.witness;$("mods").value=S.mods;
+  $("opts").querySelectorAll("[data-o]").forEach(el=>{const v=S.o[el.dataset.o];if(el.type==="checkbox")el.checked=!!v;else el.value=v});
+  const c=calc();save();
+  (c.hide||[]).forEach(id=>{const w=$("opts").querySelector(`[data-w="${id}"]`);if(w)w.hidden=true});
+  $("opts").querySelectorAll("[data-w]").forEach(w=>{if(!(c.hide||[]).includes(w.dataset.w))w.hidden=false});
+  $("modeHint").textContent=m.hint||"";
+  $("lookW").hidden=c.look&&c.look!=="choose";$("lookHint").textContent=c.lookNote||(c.look==="vulg"?"This is always vulgar.":c.look==="coin"?"This is coincidental.":"");
+  $("circ").hidden=!!c.noRoll;
+  const chip=$("lookChip");chip.hidden=!!c.noRoll;chip.className="chip "+(c.vul?(S.witness?"bad":"warn"):"good");chip.textContent=c.vul?(S.witness?"Vulgar, witnessed":"Vulgar"):"Coincidental";
+  if(c.stats){[["rA","rAL"],["rB","rBL"],["rC","rCL"]].forEach(([v,l],i)=>{$(v).textContent=c.stats[i][0];$(l).textContent=c.stats[i][1]})}
+  else{$("rA").textContent=Math.min(9,c.diff);$("rAL").textContent="Roll at difficulty";$("rB").textContent=c.need;$("rBL").textContent="Successes needed";$("rC").textContent=c.pOk;$("rCL").textContent="Paradox if it works"}
+  $("sphW").hidden=!Object.keys(c.sp).length;
+  $("sph").innerHTML=ORDER.filter(s=>c.sp[s]).map(s=>`<span class="chip sph">${s} ${c.sp[s]}</span>`).join("");
+  const L=[];
+  if(!c.noRoll){
+    if(c.parts.length)L.push(["Successes",c.parts.map(p=>`${p[0]} ${p[1]}`).join(" + ")+(c.thresh?` + ${c.thresh} threshold`:"")+(c.parts.length>1||c.thresh?` = ${c.need}`:"")]);
+    L.push(["Difficulty",(c.outside?c.baseLabel:`Sphere ${c.top} + ${c.add} (${c.vul?"vulgar":"coincidental"})`)+(c.net?` ${sg(c.net)} modifiers`:"")+(c.raw!==c.net?` (capped from ${sg(c.raw)})`:"")+` = ${c.diff}`+(c.thresh?`, rolls at 9`:"")]);
+    L.push(["Paradox on a botch",`${c.pB}`]);
+  }
+  (c.lines||[]).forEach(x=>L.push(x));
+  $("lines").innerHTML=L.map(([a,b])=>`<div class="line"><span>${a}</span><span>${b}</span></div>`).join("");
+  const N=(c.notes||[]).slice();if(!c.noRoll&&c.need>5)N.push(["",`${c.need} successes is a ritual. Track it in the <a href="../rituals/">Ritual Tracker</a>.`]);
+  $("notes").innerHTML=N.map(([k,x])=>`<div class="note ${k}">${x}</div>`).join("");
+}
+$("opts").addEventListener("input",e=>{const el=e.target;if(!el.dataset.o)return;S.o[el.dataset.o]=el.type==="checkbox"?el.checked:el.type==="number"?(parseInt(el.value,10)||0):el.value;render()});
+$("mode").addEventListener("input",e=>{S.mode=e.target.value;S.o=defs(MODE(S.mode));S.name="";render()});
+$("name").addEventListener("input",e=>{S.name=e.target.value;save()});
+$("look").addEventListener("input",e=>{S.look=e.target.value;render()});
+$("witness").addEventListener("input",e=>{S.witness=e.target.checked;render()});
+$("mods").addEventListener("input",e=>{S.mods=+e.target.value;render()});
+$("reset").addEventListener("click",()=>{S=blank();built=null;render()});
+$("example").addEventListener("click",()=>{S=example();built=null;render()});
+$("copy").addEventListener("click",async()=>{const c=calc();const t=[`**${S.name||MODE(S.mode).label}**`,Object.keys(c.sp).length?ORDER.filter(s=>c.sp[s]).map(s=>`${s} ${c.sp[s]}`).join(" / ")+(c.noRoll?"":` · ${$("lookChip").textContent}`):"",c.noRoll?"":`Difficulty ${Math.min(9,c.diff)}${c.thresh?` (+${c.thresh} threshold)`:""} · ${c.need} successes · Paradox ${c.pOk} (botch ${c.pB})`,...(c.lines||[]).map(x=>`- ${x[0]}: ${x[1]}`)].filter(Boolean).join("\n").replace(/<[^>]+>/g,"");const b=$("copy");try{await navigator.clipboard.writeText(t);b.textContent="Copied"}catch(e){b.textContent="Couldn't copy"}setTimeout(()=>b.textContent="Copy summary",1600)});
+render();
+})();
+</script>
+
+<style>
+.nmt-home{position:fixed;z-index:9999;right:max(14px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));display:inline-flex;align-items:center;gap:7px;padding:9px 15px 9px 12px;border-radius:999px;background:#7b3d86;color:#fff;font:600 14px/1 system-ui,-apple-system,"Segoe UI",sans-serif;text-decoration:none;box-shadow:0 3px 12px rgba(0,0,0,.3);transition:transform .15s,background .15s}
+.nmt-home:hover,.nmt-home:focus-visible{background:#5f2c69;transform:translateY(-1px)}
+.nmt-home:focus-visible{outline:3px solid #e3b765;outline-offset:2px}
+.nmt-home svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-color-scheme:dark){.nmt-home{background:#cf97d9;color:#1d1b24}.nmt-home:hover,.nmt-home:focus-visible{background:#e0b6e7}}
+@media print{.nmt-home{display:none}}
+body{padding-bottom:max(72px,var(--nmt-pad,0px))}
+</style>
+<a class="nmt-home" href="../" title="Back to Neffable Mage Tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>All tools</a>
+</body>
+</html>
