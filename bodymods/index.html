@@ -335,6 +335,21 @@ render();
 body{padding-bottom:max(72px,var(--nmt-pad,0px))}
 </style>
 <a class="nmt-home" href="../" title="Back to Neffable Mage Tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>All tools</a>
+<script>
+/* "../" breaks when a page is opened without its trailing slash (e.g. /guide instead of /guide/).
+   Resolve every "../" link against the page's own folder so it always reaches the site root. */
+(function(){
+  try {
+    var p = location.pathname.replace(/index[.]html$/, "");
+    if (p.charAt(p.length - 1) !== "/") p += "/";
+    var base = location.origin + p + location.search;
+    document.querySelectorAll('a[href^="../"]').forEach(function(a){
+      var u = new URL(a.getAttribute("href"), base);
+      u.search = location.search; a.href = u.toString();
+    });
+  } catch (e) {}
+})();
+</script>
 <style>
 .nmt-ask{position:fixed;z-index:9999;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 50px);display:inline-flex;align-items:center;gap:7px;padding:8px 14px 8px 11px;border-radius:999px;background:#fff;color:#6a3274;border:2px solid #7b3d86;font:600 14px/1 system-ui,-apple-system,"Segoe UI",sans-serif;text-decoration:none;box-shadow:0 3px 12px rgba(0,0,0,.25);transition:transform .15s,background .15s}
 .nmt-ask.solo{bottom:max(14px,env(safe-area-inset-bottom,0px))}
