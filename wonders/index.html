@@ -65,7 +65,7 @@
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
-.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.wrap{max-width:1440px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
 h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;font-weight:700}
 h1{font-size:1.9rem;letter-spacing:-.01em}
 h2{font-size:1.15rem}
@@ -81,6 +81,25 @@ button.danger{color:var(--bad)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 input,select,textarea{font:14px var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 9px;width:100%;min-width:0}
 input[type=checkbox]{width:auto}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:1180px){.layout{grid-template-columns:minmax(0,1fr)}}
+.types{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+@media (max-width:1180px){.types{position:static;max-height:none}}
+.types>details>summary{cursor:pointer;display:flex;align-items:baseline;justify-content:space-between;gap:8px;list-style:none}
+.types>details>summary::-webkit-details-marker{display:none}
+.types>details>summary h2::before{content:"▸ ";color:var(--brass)}
+.types>details>summary h2{white-space:nowrap}
+@media (min-width:1181px){.types>details>summary .hint{display:none}}
+.types>details[open]>summary h2::before{content:"▾ "}
+.types>details>p{margin:8px 0}
+.typelist{display:flex;flex-direction:column;gap:6px}
+.tcard{border:1px solid var(--line);border-radius:9px;padding:7px 10px;background:var(--bg);font-size:.84rem}
+.tcard.on{border-color:var(--brass);background:var(--brass-soft)}
+.tcard summary{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.tname{font-weight:600}.twin{color:var(--muted);font-weight:500}
+.tcard p{margin:6px 0}
+.tcard dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 8px;margin:0}
+.tcard dt{color:var(--muted);font-size:.76rem;font-weight:600}.tcard dd{margin:0}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;align-items:start}
 @media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
@@ -166,6 +185,14 @@ input:disabled,select:disabled{opacity:.5}
     <div class="confirm"><button id="codeGo" class="primary">Load card</button><button id="codeCancel">Cancel</button><span id="codeMsg" role="status"></span></div>
   </div>
 
+  <div class="layout">
+  <aside class="types" aria-labelledby="typesH">
+    <details id="typesBox" open>
+      <summary><h2 id="typesH">Wonder types</h2><span class="hint">What each one is</span></summary>
+      <p class="hint">Tech twins are listed after the slash: same rules, made with science instead of ritual.</p>
+      <div id="typeList" class="typelist"></div>
+    </details>
+  </aside>
   <div class="grid">
     <section class="panel" aria-labelledby="recipeH">
       <div class="head"><h2 id="recipeH">Recipe</h2><span id="statusChip" class="chip warn">In progress</span></div>
@@ -277,6 +304,7 @@ input:disabled,select:disabled{opacity:.5}
       <dl class="tally" id="tally"></dl>
     </section>
   </div>
+  </div>
 
   <p class="footer">Cards are saved in this browser only. Use Copy summary to keep a record elsewhere or share it with your players. Foundation rolls are mundane craft rolls with their own difficulty; the roll limit, the 0-success penalty and Paradox only apply to the energy and investment rolls. Energy rolls use the investment's base difficulty, before Resonance and purification. Quintessence spent on an energy or investment roll lowers that roll's difficulty, within the ±3 cap. Willpower adds one success to any roll.</p>
 </div>
@@ -298,6 +326,15 @@ const TYPES = {
   Matrix:    {seal:5, wp:0, pq:false, q:"dot",   arete:"none",  energy:false, note:"Matter 5 or Life 5 + Prime 3, fusing 10 Tass of one kind. Mixed Tass gives a flaw."},
   Trinket:   {seal:2, wp:0, pq:false, q:"none",  arete:"none",  energy:true,  note:"One simple Effect on a simple item. Investment needs twice the Effect's normal successes, so set the target by hand if needed."}
 };
+
+const GUIDE = [{"n": "Artifact", "twin": "Invention", "what": "One reliable Sphere Effect in an object: a flaming sword, silent sneakers, a hypertech gun.", "who": "Awakened only (Invention: Enlightened only). A Sleeper just holds a mundane object.", "roll": "The user's Arete, difficulty 7. One success switches it on.", "make": "Prime 4 seal + the Effect. Has a Quintessence reserve."}, {"n": "Charm", "twin": "Gadget", "what": "A one-shot. It releases its Effect once, then it's used up: magic bullets, healing elixirs, stim-packs.", "who": "Anyone who believes. Sleepers spend 1 Willpower.", "roll": "Yes-or-no Effects just work. Effects with degrees roll the maker's Arete.", "make": "Prime 2 or 3 seal. Made in batches of Arete × 2, one investment for the lot. No Quintessence."}, {"n": "Talisman", "twin": "Device", "what": "A self-powered item that runs its own Effects: a flying carpet, power armour, an AI.", "who": "Anyone who knows how to work it.", "roll": "Its own Arete (Enlightenment), difficulty 7. It earns its own Paradox.", "make": "Prime 4 seal + Effects, 1 permanent Willpower, 1 personal Quintessence per successful investment roll."}, {"n": "Fetish", "twin": null, "what": "An object with a spirit bound inside. Its power is the spirit's: a hunger-spirit drum, death-spirit bullets.", "who": "Anyone who can wake the spirit, by forcing it (Willpower vs Gnosis) or bargaining.", "roll": "The spirit's Gnosis.", "make": "Spirit 4 instead of Prime: a Pact with a willing spirit or a Contest of Wills. No energy step."}, {"n": "Grimoire", "twin": "Principia", "what": "A book that helps a reader raise an Ability, a Sphere or Arete through study. It doesn't work on command.", "who": "Anyone who can understand and study it (Principia: not Sleepers, but can be mass-produced).", "roll": "None. Study takes a week or more per dot.", "make": "Prime 4 / Mind 3, 1 permanent Willpower. Each benefit after the first is an extra property."}, {"n": "Primer", "twin": null, "what": "A Grimoire built to Awaken a Sleeper: a book, scroll, puzzle or game.", "who": "Gifted, dedicated Sleepers. Does nothing for mages.", "roll": "None. Studied like a Grimoire.", "make": "Prime 4 / Mind 3 / Spirit 3, 2 permanent Willpower, maker Arete 5+, 30+ foundation successes."}, {"n": "Relic", "twin": null, "what": "Any living Wonder: an Effect built into a frog, a child, a vat-grown body, a cybernetic heart.", "who": "The host, or whoever controls it.", "roll": "Depends on its Effects.", "make": "Life 5 / Prime 5 + Effects, 1 permanent Willpower. Carries 1 permanent Paradox per dot."}, {"n": "Periapt", "twin": "Matrix", "what": "A rechargeable Quintessence battery, 5 per dot: a charged crystal, a tattoo, a power pack.", "who": "Its owner, by touch (or Prime 2 / Correspondence 2 at range).", "roll": "None. Just draw on it.", "make": "Matter 5 or Life 5 + Prime 3, fusing 10 Tass of one kind. No energy step."}, {"n": "Trinket", "twin": null, "what": "A simple enchanted item that needs no Spheres once made: a consecrated dagger, a bullet-proof suit.", "who": "Anyone.", "roll": "None. It just works, no Paradox, never needs recharging.", "make": "Prime 2 and/or the Effect's Sphere. Investment needs twice the Effect's normal successes."}];
+function renderGuide(cur){
+  $("typeList").innerHTML = GUIDE.map(g=>{
+    const on = cur===g.n || cur===g.twin;
+    return `<details class="tcard${on?" on":""}"${on?" open":""}><summary><span class="tname">${g.n}${g.twin?` <span class="twin">/ ${g.twin}</span>`:""}</span>${on?`<span class="chip good">This card</span>`:""}</summary>
+      <p>${esc(g.what)}</p><dl><dt>Who</dt><dd>${esc(g.who)}</dd><dt>Roll</dt><dd>${esc(g.roll)}</dd><dt>Making it</dt><dd>${esc(g.make)}</dd></dl></details>`;
+  }).join("");
+}
 
 const KEY = "wonder-crafting-cards-v1";
 const WHERE_ADD = {sanctum:3, nowit:4, wit:5};
@@ -465,6 +502,7 @@ function render(reloadForm=true){
   $("cardPick").innerHTML = state.cards.map(x=>`<option value="${esc(x.id)}"${x.id===c.id?" selected":""}>${esc(x.name||"Untitled")}</option>`).join("");
   if(reloadForm) loadForm(c);
   const k = calc(c), st = run(c,k);
+  if(renderGuide.last!==c.type){ renderGuide(c.type); renderGuide.last=c.type; }
   $("factoryWrap").hidden = !k.t.factory;
   $("fetishWrap").hidden = !k.isF;
   $("magickH").textContent = k.isF ? "Step 3: binding the spirit" : k.t.energy ? "Steps 2 and 3: energy and investment" : "Step 3: investment";
@@ -701,6 +739,7 @@ $("copyCard").onclick = ()=>{
   setTimeout(()=>{ if(msg.textContent==="Copied") msg.textContent=""; }, 2500);
 };
 
+try{ if(window.matchMedia("(max-width:1180px)").matches) $("typesBox").open = false; }catch(e){}
 render();
 </script>
 
