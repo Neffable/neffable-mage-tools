@@ -560,7 +560,7 @@ function render(reloadForm=true){
     ["Roll limit", k.limit],
     ["Permanent Willpower", k.wpCost],
     ["Personal Q per success", k.pq ? "1" : "None"],
-    ["Cost if bought", k.cost + " pts"]
+    ["Cost if bought", k.cost + " XP"]
   ];
   $("derived").innerHTML = derived.map(([l,v])=>`<div class="stat"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
 
@@ -721,7 +721,7 @@ $("copyCard").onclick = ()=>{
   const lines = [
     `${c.name} (${c.type} ${"•".repeat(k.dots)})`,
     `Effect: ${c.effect||"—"}`,
-    `Arete ${k.wArete}, holds ${k.qHeld||"no"} Quintessence, ${k.cost} pts if bought`,
+    `Arete ${k.wArete}, holds ${k.qHeld||"no"} Quintessence, ${k.cost} XP if bought`,
     foundMode(c)==="skip" ? `Foundation: bought and used as it is (+1 investment difficulty)` : `Foundation: ${st.f}/${fNeed} at difficulty ${st.fd.diff}${c.fpool?` (${c.fpool})`:""}${foundMode(c)==="bought"?", bought and personalised":""}`,
     k.t.energy ? `Energy: ${st.e}/${k.eNeed+baseTh.extra} successes (${Math.min(st.e*2,k.qNeed)}/${k.qNeed} Quintessence)` : `Energy: not needed`,
     k.unw ? `Binding (Contest of Wills): mage ${st.bm}/${k.mNeed} at ${k.mTh.diff}, spirit ${st.bs}/${k.sNeed} at ${k.sTh.diff}${st.outcome?` (${({bound:"bound",grudge:"bound, holds a grudge",free:"spirit broke free, +1 Rage",run:"mage botched"})[st.outcome]})`:""}`
