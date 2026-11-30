@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Countermagick Helper</title>
+<meta name="description" content="Who rolls what to counter, protect, dispel, reflect, harden reality or unweave, and how the successes cancel.">
+<meta name="theme-color" content="#7b3d86">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Neffable Mage Tools">
+<meta property="og:title" content="Countermagick Helper">
+<meta property="og:description" content="Who rolls what to counter, protect, dispel, reflect, harden reality or unweave, and how the successes cancel.">
+<meta property="og:url" content="https://neffable.github.io/neffable-mage-tools/countermagick/">
+<meta property="og:image" content="https://neffable.github.io/neffable-mage-tools/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon.png">
+<script>
+/* Discord Activity support. Outside Discord this does nothing.
+   Discord opens Activities with frame_id in the address; it is carried along on links between tools. */
+(function(){
+  var CLIENT_ID = "1576439111961542676";
+  var q = new URLSearchParams(location.search);
+  if (!q.has("frame_id")) return;
+  document.documentElement.classList.add("in-discord");
+  document.addEventListener("click", function(e){
+    var a = e.target.closest && e.target.closest("a[href]");
+    if (!a || a.getAttribute("href").charAt(0) === "#") return;
+    var u = new URL(a.href, location.href);
+    if (u.origin !== location.origin) return;
+    if (!u.searchParams.has("frame_id")) { q.forEach(function(v,k){ u.searchParams.set(k,v); }); a.href = u.toString(); }
+  }, true);
+  var s = document.createElement("script");
+  s.src = "../discord-sdk.js";
+  s.onload = function(){
+    try { var sdk = new window.DiscordSDK(CLIENT_ID); sdk.ready().then(function(){ window.discordSdk = sdk; }).catch(function(e){ console.warn("Discord handshake failed", e); }); }
+    catch(e) { console.warn("Discord SDK error", e); }
+  };
+  document.head.appendChild(s);
+})();
+</script>
+<style>
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:500 700;font-display:swap;src:url(../fonts/fraunces-normal-500-700.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:400 600;font-display:swap;src:url(../fonts/inter-normal-400-500-600.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/jetbrains-mono-normal-500.woff2) format("woff2")}
+
+/* Layout: inputs on the left, the worked result on the right; stacks on phones. */
+:root{
+  --bg:#eef0f5; --surface:#ffffff; --ink:#1b1e2b; --muted:#5d6378; --line:#d6d9e4;
+  --brass:#8f6516; --brass-soft:#f3e7cc; --good:#2f7a4c; --warn:#a35d10; --bad:#b0322f;
+  --chip-good:#dcefe3; --chip-warn:#f8e6cf; --chip-bad:#f6dcdb;
+  --display:"Fraunces", Georgia, "Times New Roman", serif;
+  --body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12141c; --surface:#1b1e29; --ink:#e7e8ef; --muted:#9aa0b5; --line:#2e3242;
+  --brass:#e0b45a; --brass-soft:#3a3020; --good:#6fca93; --warn:#f0a95a; --bad:#f08a86;
+  --chip-good:#1f3a2a; --chip-warn:#3d2c17; --chip-bad:#432221; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12141c; --surface:#1b1e29; --ink:#e7e8ef; --muted:#9aa0b5; --line:#2e3242;
+  --brass:#e0b45a; --brass-soft:#3a3020; --good:#6fca93; --warn:#f0a95a; --bad:#f08a86;
+  --chip-good:#1f3a2a; --chip-warn:#3d2c17; --chip-bad:#432221; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;font-weight:700}
+h1{font-size:1.9rem;letter-spacing:-.01em}
+h2{font-size:1.15rem}
+h3{font-size:.78rem;font-family:var(--body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+p{margin:0}
+.lede{color:var(--muted);max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:500 14px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer}
+button:hover{border-color:var(--brass)}
+button.primary{background:var(--brass);border-color:var(--brass);color:var(--surface)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+input,select{font:14px var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 9px;width:100%;min-width:0}
+input[type=checkbox]{width:auto;accent-color:var(--brass)}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:18px;min-width:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.fields .full{grid-column:1/-1}
+@media (max-width:460px){.fields{grid-template-columns:minmax(0,1fr)}}
+label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted);font-weight:500}
+label.check{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:.88rem}
+.hint{font-size:.8rem;color:var(--muted)}
+/* Spheres */
+.spheres{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 14px}
+.sph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0}
+.sph .n{font-size:.9rem}
+.sph.top .n{font-weight:600;color:var(--brass)}
+.dots{display:flex;gap:3px}
+.dot{width:22px;height:22px;border-radius:50%;padding:0;border:1.5px solid var(--muted);background:transparent}
+.dot.on{background:var(--brass);border-color:var(--brass)}
+/* Modifiers */
+.mods{display:flex;flex-direction:column;gap:12px}
+.modgroup{display:flex;flex-direction:column;gap:6px}
+.mod{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:10px;align-items:center;font-size:.88rem}
+.mod select,.mod input{padding:5px 7px}
+.mod.active span{color:var(--brass);font-weight:600}
+.modtotal{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.88rem;border-top:1px solid var(--line);padding-top:10px}
+.modtotal b{font-family:var(--mono)}
+details>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"+";font-family:var(--mono);color:var(--muted)}
+details[open]>summary::after{content:"\2212"}
+details[open]>summary{margin-bottom:12px}
+/* Buckets */
+.buckets{display:flex;flex-direction:column;gap:10px}
+.bucket{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+.bucket .bn{font-weight:600}
+.bucket .bd{grid-column:1/2;font-size:.8rem;color:var(--muted)}
+.bucket.off{opacity:.5}
+.step{display:flex;align-items:center;gap:6px;grid-row:1/3;grid-column:2}
+.step button{width:34px;height:34px;padding:0;font:600 1.05rem var(--mono)}
+.step output{min-width:2ch;text-align:center;font:500 1.1rem var(--mono);font-variant-numeric:tabular-nums}
+/* Result */
+.result{position:sticky;top:12px}
+@media (max-width:860px){.result{position:static}}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:var(--bg);min-width:0}
+.stat b{display:block;font:500 1.6rem var(--mono);font-variant-numeric:tabular-nums;line-height:1.2}
+.stat span{font-size:.75rem;color:var(--muted)}
+.stat.hero{background:var(--brass-soft);border-color:var(--brass)}
+.stat.hero b{color:var(--brass)}
+@media (max-width:420px){.big{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.big .stat.hero{grid-column:1/-1}}
+.lines{display:flex;flex-direction:column;font-size:.88rem}
+.line{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.line:last-child{border-bottom:0}
+.line span:last-child{text-align:right;font-weight:500}
+.notes{display:flex;flex-direction:column;gap:6px;font-size:.85rem}
+.note{padding:7px 10px;border-radius:7px;background:var(--brass-soft)}
+.note.bad{background:var(--chip-bad);color:var(--bad)}
+.note.good{background:var(--chip-good);color:var(--good)}
+.chip{display:inline-block;font:600 .75rem var(--body);padding:3px 9px;border-radius:99px;letter-spacing:.03em}
+.chip.good{background:var(--chip-good);color:var(--good)}
+.chip.warn{background:var(--chip-warn);color:var(--warn)}
+.chip.bad{background:var(--chip-bad);color:var(--bad)}
+.dice{display:flex;flex-wrap:wrap;gap:5px}
+.die{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;font:500 .9rem var(--mono);border:1px solid var(--line);background:var(--bg)}
+.die.s{background:var(--chip-good);color:var(--good);border-color:transparent}
+.die.o{background:var(--chip-bad);color:var(--bad);border-color:transparent}
+.rollrow{display:grid;grid-template-columns:120px auto;gap:10px;align-items:end}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip.sph{background:var(--brass-soft);color:var(--brass);font-family:var(--mono);font-weight:500}
+.note a{color:inherit;font-weight:600}
+.flow{display:flex;flex-direction:column;gap:8px;counter-reset:st}
+.fs{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;font-size:.9rem}
+.fs::before{counter-increment:st;content:counter(st);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--brass-soft);color:var(--brass);font:600 .8rem var(--mono)}
+.fs.bad::before{background:var(--chip-bad);color:var(--bad)}
+.fs.good::before{background:var(--chip-good);color:var(--good)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{border-radius:99px;padding:6px 12px}
+.tabs button[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:var(--surface)}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="bar" style="justify-content:space-between">
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <h1>Countermagick Helper</h1>
+      <p class="lede">Pick what the defender is trying to do. The helper tells you who rolls what, what they need, and how the successes cancel out.</p>
+    </div>
+    <div class="bar"><button id="copy" type="button">Copy summary</button><button id="example" type="button">Show the example</button><button id="reset" type="button">Clear the rolls</button></div>
+  </header>
+  <div class="tabs" role="group" aria-label="Kind of countermagick" id="tabs"></div>
+  <div class="grid">
+    <div class="col">
+      <section class="panel" aria-labelledby="h-in">
+        <h2 id="h-in">1. The rolls</h2>
+        <p class="hint" id="modeHint"></p>
+        <div class="fields" id="fields"></div>
+      </section>
+    </div>
+    <div class="col">
+      <section class="panel result" aria-labelledby="h-res" aria-live="polite">
+        <div class="bar" style="justify-content:space-between"><h2 id="h-res">2. What happens</h2><span class="chip" id="verdict"></span></div>
+        <div class="big">
+          <div class="stat"><b id="rRoll">Arete</b><span>Defender rolls</span></div>
+          <div class="stat"><b id="rDiff">7</b><span>At difficulty</span></div>
+          <div class="stat hero"><b id="rOut">0</b><span id="rOutL">Successes left</span></div>
+        </div>
+        <div class="lines" id="needs"></div>
+        <div class="flow" id="flow"></div>
+        <div class="notes" id="notes"></div>
+      </section>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const KEY="neffable-countermagick";
+const MODES=[["basic","Counter a spell on me"],["protect","Protect someone else"],["dispel","Dispel it"],["reflect","Reflect it back"],["anti","Anti-magick"],["unweave","Unweave an Effect"]];
+const HINT={basic:"A magickal parry. It's a full action; you can abort a planned action to do it, but not if you've already acted this turn. Each success removes one of the attacker's casting successes.",protect:"Intercepting an attack aimed at someone else. Needs a dot in one of the attack's Spheres, Prime 1 and one Quintessence, plus a full action.",dispel:"Breaking the Effect apart as it's cast. Needs a dot in one of its Spheres, Prime 1 and one Quintessence.",reflect:"Turning the spell back on its caster. Needs a dot in one of its Spheres, Prime 1 and one Quintessence. Successes over the caster's roll hit the caster.",anti:"Hardening reality against someone else's magick with Prime. A full-turn action.",unweave:"Unravelling an existing Effect: a curse, gateway, ward, trigger or transformation. It's done as a ritual."};
+const field={
+ atk:`<label>Attacker's casting successes<input data-f="atk" type="number" min="0" max="60" inputmode="numeric"></label>`,
+ def:`<label>Defender's successes<input data-f="def" type="number" min="0" max="60" inputmode="numeric"></label>`,
+ need:`<label>Successes the Effect needs<select data-f="scale"><option value="slide">Sliding scale (damage, duration)</option><option value="set">A set number</option></select></label>`,
+ setn:`<label data-w="setn">How many it needs<input data-f="setn" type="number" min="1" max="60" inputmode="numeric"></label>`,
+ other:`<label class="check"><input data-f="other" type="checkbox"> It's aimed at another person (needs 2 left)</label>`,
+ sph:`<label class="check full"><input data-f="sph" type="checkbox"> Defender has a dot in one of the attacking Spheres</label>`,
+ prime:`<label class="check full"><input data-f="prime" type="checkbox"> Defender has Prime 1 and spends 1 Quintessence</label>`,
+ primeR:`<label>Defender's Prime (dice pool)<input data-f="primeR" type="number" min="1" max="5" inputmode="numeric"></label>`,
+ qpool:`<label>Defender's Quintessence<input data-f="qpool" type="number" min="0" max="50" inputmode="numeric"></label>`,
+ kind:`<label class="full">What's being unwoven<select data-f="kind"><option value="10">Something in place for a while: a ward, gateway, curse in progress, built construct (at least 10)</option><option value="20">A major creation or Great Work (20 or more)</option><option value="known">I know the successes that went into it</option><option value="never">Gilgul, instant damage, sensory magick, a Horizon Realm (can't be unwoven)</option></select></label>`,
+ orig:`<label data-w="orig">Original caster's successes (if known)<input data-f="orig" type="number" min="1" max="99" inputmode="numeric"></label>`,
+ prot:`<label>Built-in protection successes (Primium and the like)<input data-f="prot" type="number" min="0" max="30" inputmode="numeric"></label>`,
+ origQ:`<label>Quintessence the caster spent on it<input data-f="origQ" type="number" min="0" max="99" inputmode="numeric"></label>`,
+ sphAll:`<label class="check full"><input data-f="sphAll" type="checkbox"> Defender has Prime 1 and a dot in every Sphere the original spell used</label>`,
+ ward:`<label class="check full"><input data-f="ward" type="checkbox"> It's a ward (unweaving a ward needs one more than went into it, at difficulty 7)</label>`
+};
+const LAYOUT={basic:["atk","def","need","setn","other","sph"],protect:["atk","def","need","setn","other","sph","prime"],dispel:["atk","def","need","setn","other","sph","prime"],reflect:["atk","def","sph","prime"],anti:["primeR","def","qpool"],unweave:["kind","orig","def","prot","origQ","ward","sphAll"]};
+const blank=()=>({mode:"basic",atk:0,def:0,scale:"slide",setn:3,other:true,sph:true,prime:true,primeR:3,qpool:5,kind:"10",orig:0,prot:0,origQ:0,sphAll:true,ward:false});
+const example=()=>Object.assign(blank(),{mode:"reflect",atk:2,def:4});
+let S=example();try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.mode)S=Object.assign(blank(),v)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+$("tabs").innerHTML=MODES.map(([k,l])=>`<button type="button" data-m="${k}">${l}</button>`).join("");
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;S.mode=b.dataset.m;built=null;render()});
+let built=null;
+function calc(){
+  const m=S.mode,st=[],N=[],L=[];let roll="Arete",diff=7,out=0,outL="Successes left",verdict="",vk="";
+  if(m==="basic"||m==="protect"||m==="dispel"){
+    diff=m==="dispel"?8:7;
+    if(!S.sph)N.push(["bad","Without a dot in one of the attacking Spheres, the defender can't counter it at all. You can't resist a Forces assault if you don't understand Forces."]);
+    if(m!=="basic"&&!S.prime)N.push(["bad","Protecting others or dispelling needs Prime 1 and one point of Quintessence to fuel it."]);
+    out=Math.max(0,S.atk-S.def);
+    st.push(["",`The attacker rolled ${S.atk}; the defender cancels ${Math.min(S.def,S.atk)}, leaving ${out}.`]);
+    const min=S.other?2:1;
+    if(S.scale==="set"&&out<S.setn){st.push(["good",`It needed ${S.setn} and now falls short, so it fizzles completely.`]);verdict="Fizzles";vk="good"}
+    else if(out<min){st.push(["good",S.other?"An Effect aimed at someone else needs at least 2 successes left, so it fizzles.":"Nothing left. It fizzles."]);verdict="Fizzles";vk="good"}
+    else if(S.def>0){st.push(["",`It still works, weaker${S.scale==="slide"?": damage and duration come from the "+out+" left":""}.`]);verdict="Weakened";vk="warn"}
+    else{st.push(["bad","Nothing cancelled. It lands in full."]);verdict="Full effect";vk="bad"}
+  }
+  if(m==="reflect"){diff=9;
+    if(!S.sph)N.push(["bad","Reflecting needs a dot in one of the attacking Spheres."]);if(!S.prime)N.push(["bad","Reflecting needs Prime 1 and one point of Quintessence."]);
+    const back=Math.max(0,S.def-S.atk);out=back;outL="Successes reflected";
+    if(back>0){st.push(["good",`${S.def} against ${S.atk}: the attack is cancelled and ${back} success${back>1?"es":""} hit the caster as their own spell.`]);verdict="Reflected";vk="good"}
+    else{const left=S.atk-S.def;st.push(["",`${S.def} against ${S.atk}: nothing goes back, and ${left} success${left===1?"":"es"} still get through.`]);verdict=left?"Weakened":"Cancelled";vk=left?"warn":"good";if(S.def===S.atk&&S.atk)N.push(["","An exact tie cancels the attack but sends nothing back."])}
+  }
+  if(m==="anti"){roll=`Prime ${S.primeR}`;diff=8;out=S.def;outL="Difficulty added";
+    st.push(["",`Roll ${S.primeR} dice (the Prime rating) at difficulty 8.`]);
+    st.push(["good",`Each success adds +1 to the difficulty of the mage trying to cast: +${S.def}.`]);
+    st.push(["",`It costs the defender ${S.def} Quintessence from their own pool.`]);
+    if(S.def>S.qpool)N.push(["bad",`That's more than the ${S.qpool} Quintessence they have.`]);
+    if(S.def>3)N.push(["","Anti-magick counts toward the ±3 modifier cap, so only +3 of it bites."]);
+    else N.push(["","Anti-magick counts toward the target's ±3 modifier cap."]);
+    verdict=S.def?`+${Math.min(3,S.def)} difficulty`:"No effect";vk=S.def?"good":"warn";
+  }
+  if(m==="unweave"){diff=S.ward?7:8;
+    if(S.kind==="never"){st.push(["bad","This kind of Effect can't be unwoven."]);return {roll,diff,out:"—",outL:"Successes needed",verdict:"Impossible",vk:"bad",st,N,L}}
+    const min=S.kind==="known"?0:+S.kind;const need=Math.max(min,S.orig+(S.ward?1:0));
+    const eff=Math.max(0,S.def-S.prot);out=need;outL="Successes needed";
+    L.push(["Roll",`Arete at difficulty ${diff}, as a ritual`]);
+    L.push(["Needs",`${need} successes`+(S.prot?` (after ${S.prot} built-in protection)`:"")]);
+    L.push(["Quintessence",S.origQ?`at least ${S.origQ} (what the caster spent); more lowers the difficulty`:"none required; spending some lowers the difficulty"]);
+    if(!S.sphAll)N.push(["bad","Unweaving needs at least Prime 1 and a dot in every Sphere the original spell used."]);
+    if(S.prot)st.push(["",`Built-in protection acts as countermagick: ${S.def} rolled − ${S.prot} = ${eff}.`]);
+    if(eff>=need){st.push(["good",`${eff} of ${need}: the Effect comes apart.`]);verdict="Unwoven";vk="good"}
+    else{st.push(["",`${eff} of ${need} so far. Keep rolling the ritual.`]);verdict=`${need-eff} to go`;vk="warn"}
+    N.push(["",`Track the extended rolls in the <a href="../rituals/">Ritual Tracker</a>.`]);
+  }
+  return {roll,diff,out,outL,verdict,vk,st,N,L};
+}
+function render(){
+  if(built!==S.mode){built=S.mode;$("fields").innerHTML=LAYOUT[S.mode].map(k=>field[k]).join("")}
+  $("tabs").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===S.mode));
+  $("fields").querySelectorAll("[data-f]").forEach(el=>{const v=S[el.dataset.f];if(el.type==="checkbox")el.checked=!!v;else el.value=v});
+  const w=$("fields").querySelector('[data-w="setn"]');if(w)w.hidden=S.scale!=="set";
+  
+  $("modeHint").textContent=HINT[S.mode];
+  const c=calc();save();
+  $("rRoll").textContent=c.roll;$("rDiff").textContent=c.diff;$("rOut").textContent=c.out;$("rOutL").textContent=c.outL;
+  const v=$("verdict");v.className="chip "+c.vk;v.textContent=c.verdict;
+  $("needs").innerHTML=c.L.map(([a,b])=>`<div class="line"><span>${a}</span><span>${b}</span></div>`).join("");
+  $("flow").innerHTML=c.st.map(([k,x])=>`<div class="fs ${k}"><span>${x}</span></div>`).join("");
+  $("notes").innerHTML=c.N.map(([k,x])=>`<div class="note ${k}">${x}</div>`).join("");
+}
+$("fields").addEventListener("input",e=>{const el=e.target,f=el.dataset.f;if(!f)return;S[f]=el.type==="checkbox"?el.checked:el.type==="number"?Math.max(0,parseInt(el.value,10)||0):el.value;render()});
+$("reset").addEventListener("click",()=>{const m=S.mode;S=blank();S.mode=m;built=null;render()});
+$("example").addEventListener("click",()=>{S=example();built=null;render()});
+$("copy").addEventListener("click",async()=>{const c=calc();const t=[`**${MODES.find(x=>x[0]===S.mode)[1]}**: ${c.roll} at difficulty ${c.diff}`,...c.L.map(x=>`- ${x[0]}: ${x[1]}`),...c.st.map(x=>"- "+x[1])].join("\n").replace(/<[^>]+>/g,"");const b=$("copy");try{await navigator.clipboard.writeText(t);b.textContent="Copied"}catch(e){b.textContent="Couldn't copy"}setTimeout(()=>b.textContent="Copy summary",1600)});
+render();
+})();
+</script>
+
+<style>
+.nmt-home{position:fixed;z-index:9999;right:max(14px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));display:inline-flex;align-items:center;gap:7px;padding:9px 15px 9px 12px;border-radius:999px;background:#7b3d86;color:#fff;font:600 14px/1 system-ui,-apple-system,"Segoe UI",sans-serif;text-decoration:none;box-shadow:0 3px 12px rgba(0,0,0,.3);transition:transform .15s,background .15s}
+.nmt-home:hover,.nmt-home:focus-visible{background:#5f2c69;transform:translateY(-1px)}
+.nmt-home:focus-visible{outline:3px solid #e3b765;outline-offset:2px}
+.nmt-home svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-color-scheme:dark){.nmt-home{background:#cf97d9;color:#1d1b24}.nmt-home:hover,.nmt-home:focus-visible{background:#e0b6e7}}
+@media print{.nmt-home{display:none}}
+body{padding-bottom:max(72px,var(--nmt-pad,0px))}
+</style>
+<a class="nmt-home" href="../" title="Back to Neffable Mage Tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>All tools</a>
+</body>
+</html>
