@@ -218,6 +218,8 @@ textarea{font:inherit;font-size:.9rem;padding:8px 10px;border:1px solid var(--li
           <label id="w-feat">Base successes<input id="f-feat" type="number" min="0" max="40" inputmode="numeric" placeholder="Minimum"></label>
           <label id="w-area" class="full" hidden>How big an area<select id="f-area"><option value="0">One person, a door, a car (about 3 m) +0</option><option value="1">A room, a small group, a van (about 10 m) +1</option><option value="2">A house, a street corner (about 30 m) +2</option><option value="4">A building or city block (about 100 m) +4</option><option value="8">A neighbourhood (about 1 km) +8</option><option value="15">A suburb or small town +15</option></select></label>
           <label id="w-power" class="full">What the successes power<select id="f-power"><option value="none">Nothing in particular</option><option value="damage">Damage</option><option value="damagef">Damage with Forces (one free success)</option><option value="heal">Healing</option></select></label>
+          <label id="w-aim" class="full" hidden>How it reaches them<select id="f-aim"><option value="aimed">Aimed: it travels to them (bolt, fireball, boosted bullet)</option><option value="direct">Direct: it just happens to them (boil blood, a curse)</option></select></label>
+          <label id="w-perm" class="full">Making it permanent<select id="f-perm"><option value="none">It wears off (or 6 Duration successes below)</option><option value="wonder">Made into a Wonder (Prime 4)</option></select></label>
         </div>
         <div class="buckets" id="w-buckets" style="margin-top:10px">
           <div class="bucket" id="bT"><span class="bn">Extra targets</span><div class="step"><button type="button" data-b="targets" data-d="-1" aria-label="One fewer extra target">−</button><output id="oT">0</output><button type="button" data-b="targets" data-d="1" aria-label="One more extra target">+</button></div><span class="bd" id="dT">One more subject per success.</span></div>
@@ -286,7 +288,7 @@ function norm(s){const n={id:s.id||uid(),name:String(s.name||""),caster:String(s
  n.subject=SUBJ[s.subject]?s.subject:"self";n.feat=clamp(+s.feat||0,0,40);n.area=[0,1,2,4,8,15].includes(+s.area)?+s.area:0;
  n.power=["none","damage","damagef","heal"].includes(s.power)?s.power:"none";["targets","dmg","dur"].forEach(k=>n[k]=clamp(+s[k]||0,0,30));
  n.bmode=["sphere","wp","fixed"].includes(s.bmode)?s.bmode:(+s.base?"fixed":"sphere");n.base=+s.base?clamp(+s.base,3,15):6;n.wp=clamp(+s.wp||5,1,10);n.wpk=clamp(+s.wpk||0,0,WPK.length-1);
- n.mod=clamp(+s.mod||0,-3,3);return n}
+ n.mod=clamp(+s.mod||0,-3,3);n.perm=s.perm==="wonder"?"wonder":"none";n.aim=s.aim==="direct"?"direct":"aimed";return n}
 const SEED=()=>[
  {name:"Bad Day",caster:"Jinx",sp:{Entropy:2},look:"coin",mode:"built",subject:"person",focus:"Tarot deck",desc:"A target trips on a crack in the pavement at just the wrong moment."},
  {name:"You Didn't See Me",caster:"Nix",sp:{Mind:4},look:"coin",mode:"built",subject:"person",feat:4,bmode:"wp",wp:4,wpk:1,focus:"A long, steady stare",desc:"Forces a bouncer to wave her through. Forcing takes 1 success per Willpower dot, so 4 base successes."},
@@ -309,8 +311,9 @@ function parts(s){if(s.mode!=="built")return {need:s.need,manual:true};
  const pow=s.power!=="none",dmg=pow?s.dmg:0,free=s.power==="damagef"?1:0;
  const powered=bs+dmg+free;let levels=pow&&powered>1?2*(powered-1):0;const capped=levels>20;if(capped)levels=20;
  const freeStep=s.subject==="person"&&!pow?1:0,steps=s.dur+freeStep;
- const dur=s.dur>=6?"Permanent":(pow&&s.power!=="heal"&&steps===0)?"Instant":LADDER[Math.min(steps,5)];
- return {need:bs+area+targets+dmg+s.dur,min,bs,area,targets,dmg,levels,capped,steps,freeStep,dur,pow}}
+ const permAlt=s.perm&&s.perm!=="none",perm=permAlt||s.dur>=6;
+ const dur=perm?"Permanent"+(s.perm==="wonder"?" (as a Wonder)":""):(pow&&s.power!=="heal"&&steps===0)?"Instant":LADDER[Math.min(steps,5)];
+ return {perm,permAlt,need:bs+area+targets+dmg+s.dur,min,bs,area,targets,dmg,levels,capped,steps,freeStep,dur,pow}}
 function calc(s,tonight=true){const top=Math.max(0,...SPH.map(k=>+(s.sp[k]||0)));const vul=s.look==="vulg";const wit=tonight&&R.wit;
  let base,bl;if(s.bmode==="wp"){const k=WPK[s.wpk];base=s.wp+k[1];bl=`Willpower ${s.wp}${k[1]?` + ${k[1]}`:""}`}
  else if(s.bmode==="fixed"){base=s.base;bl=`Fixed base ${base}`}
@@ -325,13 +328,13 @@ function renderList(){const q=flt.q.toLowerCase();const casters=[...new Set(book
  $("list").innerHTML=rows.length?rows.map(s=>{const c=calc(s,false);const sp=SPH.filter(k=>s.sp[k]).map(k=>`${k} ${s.sp[k]}`).join(" / ")||"No Spheres yet";
   return `<button class="card" type="button" data-id="${s.id}" aria-current="${s.id===cur}"><span class="top"><b>${esc(s.name||"Untitled spell")}</b><span class="who">${esc(s.caster)}</span></span><span class="meta">${sp}</span><span class="meta">${c.vul?"Vulgar":"Coincidental"} · difficulty ${Math.min(9,c.d)} · ${pl(c.need,"success","successes")}</span></button>`}).join(""):`<div class="empty">${book.length?"Nothing matches.":"The book is empty. Press New spell to start one."}</div>`}
 function renderSpell(){const s=spell();$("detail").hidden=!s;if(!s)return;
- [["f-name","name"],["f-caster","caster"],["f-look","look"],["f-need","need"],["f-mod","mod"],["f-base","base"],["f-focus","focus"],["f-desc","desc"],["f-mode","mode"],["f-subj","subject"],["f-area","area"],["f-power","power"],["f-bmode","bmode"],["f-wp","wp"],["f-wpk","wpk"]].forEach(([id,k])=>$(id).value=s[k]);
+ [["f-name","name"],["f-caster","caster"],["f-look","look"],["f-need","need"],["f-mod","mod"],["f-base","base"],["f-focus","focus"],["f-desc","desc"],["f-mode","mode"],["f-subj","subject"],["f-area","area"],["f-power","power"],["f-bmode","bmode"],["f-wp","wp"],["f-wpk","wpk"],["f-perm","perm"],["f-aim","aim"]].forEach(([id,k])=>$(id).value=s[k]);
  $("f-feat").value=s.feat||"";
  document.querySelectorAll("[data-s]").forEach(e=>e.value=s.sp[e.dataset.s]||0);
  $("r-arete").value=R.arete;$("r-mod").value=R.mod;$("r-q").value=R.q;["wp","wit","fast","rit"].forEach(k=>$("r-"+k).checked=R[k]);renderCalc()}
 function renderCalc(){const s=spell();if(!s)return;const c=calc(s),P=c.P,built=s.mode==="built";
  // successes panel
- $("w-need").hidden=built;["w-subj","w-feat","w-power","w-buckets"].forEach(id=>$(id).hidden=!built);$("w-area").hidden=!built||s.subject!=="area";
+ $("w-need").hidden=built;["w-subj","w-feat","w-power","w-buckets","w-perm"].forEach(id=>$(id).hidden=!built);$("w-area").hidden=!built||s.subject!=="area";$("w-aim").hidden=!built||s.subject!=="person"||!(s.power==="damage"||s.power==="damagef");
  if(built){$("f-feat").placeholder=`Minimum ${P.min}`;const area=s.subject==="area";
   $("bT").classList.toggle("off",area);$("bT").querySelectorAll("button").forEach(b=>b.disabled=area);$("dT").textContent=area?"An area already catches everyone in it.":`${P.targets+1} subject${P.targets?"s":""} in all.`;
   $("bD").classList.toggle("off",!P.pow);$("bD").querySelectorAll("button").forEach(b=>b.disabled=!P.pow);$("nD").textContent=s.power==="heal"?"Extra healing":"Extra damage";
@@ -350,7 +353,18 @@ function renderCalc(){const s=spell();if(!s)return;const c=calc(s),P=c.P,built=s
  if(c.need>5&&!R.rit)N.push(["",`${c.need} successes is a lot for one go. Tick "Cast as a ritual" if there's time to plan, and track rolls and Stamina in the <a href="../rituals/" target="_blank" rel="noopener">Ritual Tracker</a>.`]);
  if(s.bmode==="wp")N.push(["","The Willpower difficulty is a base difficulty, so the ±3 cap doesn't touch it. Coincidental or vulgar only decides Paradox."]);
  else if(s.bmode==="fixed")N.push(["","A fixed base difficulty (like the Gauntlet) sits outside the ±3 cap. Modifiers still apply on top."]);
- if(built&&s.dur>=6){N.push(["","Permanent: six Duration successes on top of the base."]);if(s.sp.Correspondence)N.push([s.sp.Prime>=4?"good":"bad","A permanent Correspondence or space Effect also needs a Prime 4 anchor."])}
+ const conjures=(s.sp.Prime||0)>=2&&(s.sp.Forces||s.sp.Life||s.sp.Matter);
+ if(built){
+  if(s.perm==="wonder")N.push(["",`Permanent as a Wonder: Prime 4 and the full crafting process. Work it out in <a href="../wonders/" target="_blank" rel="noopener">Wonder Crafting</a>.`]);
+  else if(s.dur>=6)N.push(["","Permanent: six Duration successes on top of the base."]);
+  if(P.permAlt&&s.dur>=6)N.push(["","You don't need the 6 Duration successes as well. Take them out of Duration."]);
+  if(P.perm&&(s.sp.Matter||s.sp.Forces||s.sp.Life))N.push(["","A permanent change to a thing earns no permanent Paradox, unless the change is extremely reality-violating. A lasting change to someone's own body still follows the stickydox list on the Paradox page."]);
+  if(!P.perm&&((s.sp.Matter||0)>=5||(s.sp.Life||0)>=5))N.push(["","Matter 5 or Life 5 doesn't make a change permanent on its own. It needs the 6 Duration successes or a Wonder."]);
+  if(P.perm&&s.sp.Correspondence)N.push([(s.sp.Prime||0)>=4?"good":"bad","A permanent Correspondence or space Effect also needs a Prime 4 anchor."]);
+  if(conjures)N.push(["",P.perm?"Conjuring costs no Quintessence, even when it's made permanent.":"Conjuring costs no Quintessence. When the Duration ends the conjured thing vanishes, and anything combined from different Spheres splits apart again. To keep it, use 6 Duration successes or a Wonder."]);
+  if(P.pow&&s.power!=="heal"&&s.subject==="person")N.push(["",s.aim==="direct"?"Direct: nothing travels to the target, so there's no dodge. Arete alone sets the damage. Their defences are countermagick, Willpower and the 2-success minimum.":"Aimed: one action, two rolls. Roll a fitting Attribute + Ability to hit (Dexterity + Athletics for a hurled fireball); a dodge cancels those successes, never the spell's. If it hits, the Arete successes set the damage. To-hit successes never add damage, a magick kicker on a weapon replaces its damage, and an aimed Effect can't be held to build successes."]);
+  if(P.pow&&s.power!=="heal"&&(s.sp.Prime||0)>=3)N.push(["","If this is a Prime-force weapon (a sword of light, an energy blade, a Quintessence bolt), it costs 1 Quintessence per use, or per turn while it lasts. That's the only conjuring that costs Quintessence."]);
+ }
  if(built&&s.power==="damagef"&&!s.sp.Forces)N.push(["bad","The free damage success is for Forces attacks. Add Forces or pick plain Damage."]);
  $("notes").innerHTML=N.map(n=>`<p class="note ${n[0]}">${n[1]}</p>`).join("")+(C&&C.msg?`<p class="note ${C.msg[0]}">${C.msg[1]}</p>`:"");
  renderCast(c,s)}
@@ -364,13 +378,13 @@ function renderCast(c,s){const going=C&&C.rolls&&!C.done&&!C.over;
  let tD,tU,tT;if(P.manual){tT=`+${C.spare.t} subject${C.spare.t===1?"":"s"}`;tD=`+${2*C.spare.d} health levels`;tU=`+${C.spare.u} step${C.spare.u===1?"":"s"} up the Duration ladder`}
  else{const area=s.subject==="area";tT=area?"An area already catches everyone.":`${pl(P.targets+1+C.spare.t,"subject")} in all`;
   if(P.pow){const lv=Math.min(20,2*(P.bs+P.dmg+(s.power==="damagef"?1:0)+C.spare.d-1));tD=`${lv} health levels ${heal?"healed":"of damage"} in all`}else tD=`+${2*C.spare.d} health levels`;
-  const st=P.steps+C.spare.u,du=s.dur+C.spare.u;tU=du>=6?"Permanent":LADDER[Math.min(st,5)]}
+  const st=P.steps+C.spare.u,du=s.dur+C.spare.u;tU=P.perm?"Already permanent":du>=6?"Permanent":LADDER[Math.min(st,5)]}
  sp.innerHTML=`<p class="hint">${pl(left,"spare success","spare successes")}${free<left?`, ${free} still to place`:""}. Share ${left===1?"it":"them"} out:</p>`+row("t","Targets",tT)+row("d",heal?"Healing":"Damage",tD)+row("u","Duration",tU)}
 function render(){renderList();renderSpell();save()}
 const reset=()=>{C=null};
 $("list").addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(!b)return;cur=b.dataset.id;reset();render();if(innerWidth<860)$("detail").scrollIntoView({behavior:"smooth",block:"start"})});
 const upd=(k,v)=>{const s=spell();if(!s)return;s[k]=v;reset();save();renderList();renderCalc()};
-[["f-name","name"],["f-caster","caster"],["f-focus","focus"],["f-desc","desc"],["f-look","look"],["f-mode","mode"],["f-subj","subject"],["f-power","power"],["f-bmode","bmode"]].forEach(([id,k])=>$(id).addEventListener("input",e=>upd(k,e.target.value)));
+[["f-name","name"],["f-caster","caster"],["f-focus","focus"],["f-desc","desc"],["f-look","look"],["f-mode","mode"],["f-subj","subject"],["f-power","power"],["f-bmode","bmode"],["f-perm","perm"],["f-aim","aim"]].forEach(([id,k])=>$(id).addEventListener("input",e=>upd(k,e.target.value)));
 [["f-mod","mod",-3,3],["f-base","base",3,15],["f-area","area",0,15],["f-wpk","wpk",0,WPK.length-1],["f-wp","wp",1,10],["f-feat","feat",0,40],["f-need","need",1,60]].forEach(([id,k,a,b])=>$(id).addEventListener("input",e=>upd(k,clamp(+e.target.value||0,a,b))));
 $("f-mode").addEventListener("change",()=>{const s=spell();if(s&&s.mode==="manual"){s.need=Math.max(1,parts({...s,mode:"built"}).need);renderSpell();save()}});
 $("w-buckets").addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(!b)return;const s=spell();if(!s)return;s[b.dataset.b]=clamp(s[b.dataset.b]+(+b.dataset.d),0,30);reset();save();renderList();renderCalc()});

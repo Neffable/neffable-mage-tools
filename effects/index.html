@@ -284,6 +284,12 @@ details[open]>summary{margin-bottom:12px}
               <option value="other">Something else</option>
             </select>
           </label>
+          <label id="aimWrap" class="full" hidden>How it reaches the target
+            <select id="aim">
+              <option value="aimed">Aimed: it travels there (bolt, fireball, boosted bullet). Roll to hit; it can be dodged</option>
+              <option value="direct">Direct: it just happens to them (boiling blood, a curse). Arete only, no dodge</option>
+            </select>
+          </label>
           <label id="aggWrap" class="check full" hidden><input type="checkbox" id="agg"> Charged with Prime 2 and a point of Quintessence (aggravated)</label>
         </div>
         <div class="buckets">
@@ -309,6 +315,14 @@ details[open]>summary{margin-bottom:12px}
             <div class="step"><button type="button" data-b="dur" data-d="-1" aria-label="One fewer Duration success">−</button><output id="oDur">0</output><button type="button" data-b="dur" data-d="1" aria-label="One more Duration success">+</button></div>
             <span class="bd" id="dDur">One step up the ladder per success.</span>
           </div>
+        </div>
+        <div class="fields">
+          <label class="full">Making it permanent
+            <select id="perm">
+              <option value="none">It wears off (or 6 Duration successes above)</option>
+              <option value="wonder">Made into a Wonder (Prime 4)</option>
+            </select>
+          </label>
         </div>
       </section>
 
@@ -367,11 +381,12 @@ const MODS=[
 const LADDER=["As long as the mage concentrates","One scene","One day","One story","Six months","Storyteller's option"];
 const $=id=>document.getElementById(id);
 const sg=v=>(v>0?"+":v<0?"\u2212":"")+Math.abs(v);
-const blank=()=>({name:"",sph:Object.fromEntries(SPHERES.map(s=>[s,0])),style:"coin",baseMode:"sphere",wp:5,wpKind:"0",wpKindIdx:0,gaunt:5,subject:"self",feat:"0",area:"0",baseOverride:"",power:"none",src:"forcesk",agg:false,targets:0,dmg:0,dur:0,release:"0",mods:{},arete:3,wpSpend:false});
+const blank=()=>({name:"",sph:Object.fromEntries(SPHERES.map(s=>[s,0])),style:"coin",baseMode:"sphere",wp:5,wpKind:"0",wpKindIdx:0,gaunt:5,subject:"self",feat:"0",area:"0",baseOverride:"",power:"none",src:"forcesk",agg:false,targets:0,dmg:0,dur:0,release:"0",mods:{},arete:3,wpSpend:false,perm:"none",aim:"aimed"});
 const sample=()=>{const s=blank();s.name="Nix calls lightning down on a ganger in an empty alley";s.sph.Forces=3;s.style="vulg";s.subject="person";s.power="damage";s.src="forcesf";s.dmg=1;s.mods={fast:1,quint:-1};s.arete=3;return s};
 const KEY="neffable-effect-builder";
 let S=sample();
 try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.sph)S=Object.assign(blank(),v)}catch(e){}
+if(S.perm!=="wonder")S.perm="none";
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 // Spheres UI
@@ -396,7 +411,7 @@ const modVal=m=>{const v=S.mods[m.id]||0;return m.num?m.fn(v):Math.trunc(v)};
 
 // Simple inputs
 const bind=(id,key,num)=>$(id).addEventListener("input",e=>{let v=e.target.type==="checkbox"?e.target.checked:e.target.value;if(num)v=v===""?"":+v;S[key]=v;render()});
-bind("name","name");bind("style","style");bind("baseMode","baseMode");bind("wp","wp",1);bind("gaunt","gaunt",1);bind("subject","subject");bind("feat","feat");bind("area","area");bind("baseOverride","baseOverride",1);bind("power","power");bind("src","src");bind("agg","agg");bind("release","release");bind("arete","arete",1);bind("wpSpend","wpSpend");
+bind("name","name");bind("style","style");bind("baseMode","baseMode");bind("wp","wp",1);bind("gaunt","gaunt",1);bind("subject","subject");bind("feat","feat");bind("area","area");bind("baseOverride","baseOverride",1);bind("power","power");bind("src","src");bind("agg","agg");bind("release","release");bind("arete","arete",1);bind("wpSpend","wpSpend");bind("perm","perm");bind("aim","aim");
 $("wpKind").addEventListener("input",e=>{S.wpKind=e.target.value;S.wpKindIdx=e.target.selectedIndex;render()});
 document.querySelectorAll(".step button").forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.b;S[k]=Math.max(0,S[k]+(+b.dataset.d));render()}));
 
@@ -425,7 +440,8 @@ function calc(){
   const powered=S.power==="none"?0:bs+S.dmg+forcesFree;
   const freeStep=(S.subject==="person"&&S.power==="none")?1:0;
   const steps=S.dur+freeStep;
-  const durLabel=S.dur>=6?"Permanent":(isDmg&&steps===0)?"Instant":LADDER[Math.min(steps,5)];
+  const permAlt=S.perm==="wonder";const perm=permAlt||S.dur>=6;
+  const durLabel=perm?"Permanent":(isDmg&&steps===0)?"Instant":LADDER[Math.min(steps,5)];
   const need=bs+areaX+targets+(S.power==="none"?0:S.dmg)+S.dur+release+thresh;
   // damage
   let levels=powered<=1?0:2*(powered-1);let capped=false;if(S.power!=="quint"&&levels>20){levels=20;capped=true}
@@ -435,20 +451,20 @@ function calc(){
   const vul=S.style!=="coin";
   const pOk=vul?1:0;
   const pBotch=S.style==="coin"?top:S.style==="vulg"?1+top:2+2*top;
-  return {top,topNames,base,baseLabel,raw,net,neg,pos,used,diff,roll,thresh,floored,bs,subjMin,areaX,targets,need,levels,capped,quint,dtype,steps,durLabel,freeStep,release,forcesFree,powered,pOk,pBotch,vul};
+  return {perm,permAlt,top,topNames,base,baseLabel,raw,net,neg,pos,used,diff,roll,thresh,floored,bs,subjMin,areaX,targets,need,levels,capped,quint,dtype,steps,durLabel,freeStep,release,forcesFree,powered,pOk,pBotch,vul};
 }
 
 function render(){
   // sync inputs
   $("name").value=S.name;$("style").value=S.style;$("baseMode").value=S.baseMode;$("wp").value=S.wp;$("wpKind").selectedIndex=S.wpKindIdx;$("gaunt").value=S.gaunt;
-  $("subject").value=S.subject;$("feat").value=S.feat;$("area").value=S.area;$("baseOverride").value=S.baseOverride;$("power").value=S.power;$("src").value=S.src;$("agg").checked=S.agg;$("release").value=S.release;$("arete").value=S.arete;$("wpSpend").checked=S.wpSpend;
+  $("subject").value=S.subject;$("feat").value=S.feat;$("area").value=S.area;$("baseOverride").value=S.baseOverride;$("power").value=S.power;$("src").value=S.src;$("agg").checked=S.agg;$("release").value=S.release;$("arete").value=S.arete;$("wpSpend").checked=S.wpSpend;$("perm").value=S.perm==="wonder"?"wonder":"none";$("aim").value=S.aim==="direct"?"direct":"aimed";
   MODS.forEach(m=>{if(m.g)return;const el=modWrap.querySelector(`[data-m="${m.id}"]:not(label)`);const v=S.mods[m.id]||0;el.value=m.num?v:String(v);if(!m.num&&el.selectedIndex<0)el.selectedIndex=0;el.closest(".mod").classList.toggle("active",modVal(m)!==0)});
   save();
   const c=calc();
   // spheres
   document.querySelectorAll(".sph").forEach(r=>{const n=r.dataset.s;r.classList.toggle("top",c.top>0&&S.sph[n]===c.top);r.querySelectorAll(".dot").forEach(d=>{d.classList.toggle("on",+d.dataset.v<=S.sph[n]);d.setAttribute("aria-pressed",+d.dataset.v<=S.sph[n])})});
   $("wpWrap").hidden=$("wpKindWrap").hidden=S.baseMode!=="wp";$("gauntWrap").hidden=S.baseMode!=="gaunt";$("areaWrap").hidden=S.subject!=="area";
-  $("srcWrap").hidden=S.power!=="damage";$("aggWrap").hidden=S.power!=="damage";
+  $("srcWrap").hidden=S.power!=="damage";$("aggWrap").hidden=S.power!=="damage";$("aimWrap").hidden=!(S.power==="damage"&&S.subject==="person");
   // modifiers summary
   $("modNet").textContent=sg(c.net)+(c.raw!==c.net?` (raw ${sg(c.raw)})`:"");
   $("modSummary").textContent=c.used.length?`${c.used.length} in play, net ${sg(c.net)}`:"none in play";
@@ -478,7 +494,7 @@ function render(){
   if(S.power==="damage")L.push(["Damage",`${c.levels} ${c.dtype}`+(c.release?`, ${["","each scene","each day","each story","each six months"][c.release]}`:"")]);
   if(S.power==="heal")L.push(["Healing",`${c.levels} health levels`]);
   if(S.power==="quint")L.push(["Quintessence",`${c.quint} channelled`]);
-  L.push(["Lasts",c.durLabel]);
+  L.push(["Lasts",c.durLabel+({wonder:", as a Wonder"}[S.perm]||(S.dur>=6?", by 6 Duration successes":""))]);
   L.push(["Paradox on a botch",`${c.pBotch} point${c.pBotch===1?"":"s"}`]);
   $("lines").innerHTML=L.map(([a,b])=>`<div class="line"><span>${a}</span><span>${b}</span></div>`).join("");
   // notes
@@ -491,15 +507,25 @@ function render(){
   if(S.baseMode==="wp")N.push(["","The Willpower difficulty is a base difficulty, so the ±3 cap doesn't touch it. The style only decides Paradox."]);
   if(S.baseMode==="gaunt")N.push(["","The Gauntlet replaces the base difficulty, and vulgar adds nothing on top. The style only decides Paradox."]);
   if((S.mods.far||0)&&S.sph.Correspondence>=3)N.push(["good","Correspondence 3 or more ignores the distant or hidden target penalty."]);
-  if(S.subject==="person")N.push(["","The target may dodge or resist, so a few spare successes help."]);
+  if(S.subject==="person"&&S.power==="damage"&&S.aim!=="direct")N.push(["","Aimed: one action, two rolls. Roll Attribute + Ability to hit (Dexterity + Athletics for a hurled fireball, Dexterity + Firearms for a boosted bullet); the dodge cancels those. The Arete successes set the damage, and to-hit successes never add to it. A magick kicker replaces a weapon's damage rather than stacking. It can't be held over turns to build successes."]);
+  else if(S.subject==="person"&&S.power==="damage")N.push(["","Direct: nothing travels to the target, so it can't be dodged. Their defences are countermagick, Willpower, and the 2-success minimum."]);
+  else if(S.subject==="person")N.push(["","The target may resist, so a few spare successes help."]);
   if(S.power==="damage"&&S.agg&&S.sph.Prime<2)N.push(["bad","Charging damage as aggravated needs Prime 2."]);
   if(S.power==="damage"&&c.top&&SPHERES.filter(s=>S.sph[s]).every(s=>s==="Correspondence"||s==="Time"))N.push(["bad","Correspondence and Time do no damage on their own. Add another Sphere."]);
   if(S.power==="damage"&&S.src==="entropy"&&S.sph.Entropy<4)N.push(["bad","Entropy only deals direct damage from Entropy 4. Below that, it works through accidents and other indirect attacks."]);
   if(c.capped)N.push(["","Damage is capped at 20 health levels (11 successes, or 10 for Forces)."]);
   if(S.power==="heal"&&S.sph.Life<1)N.push(["bad","Healing needs Life."]);
   if(S.power==="quint"&&S.sph.Prime<1)N.push(["bad","Channelling Quintessence needs Prime."]);
-  if(S.dur>=6){N.push(["","Permanent. Six successes on Duration on top of the base."]);if(S.sph.Correspondence>0)N.push([S.sph.Prime>=4?"good":"bad","A permanent Correspondence or space Effect also needs a Prime 4 anchor."])}
-  if(c.steps===0&&S.subject!=="person"&&S.power!=="damage")N.push(["","With no Duration bought, it lasts only while the mage concentrates, and it counts toward juggling."]);
+  const conjures=S.sph.Prime>=2&&(S.sph.Forces||S.sph.Life||S.sph.Matter);
+  if(S.perm==="wonder")N.push(["",`Permanent as a Wonder: Prime 4 and the full crafting process. Work it out in <a href="../wonders/" target="_blank" rel="noopener">Wonder Crafting</a>.`]);
+  else if(S.dur>=6)N.push(["","Permanent. Six successes on Duration on top of the base."]);
+  if(!c.perm&&(S.sph.Matter>=5||S.sph.Life>=5))N.push(["","Matter 5 or Life 5 doesn't make a change permanent on its own. It still needs 6 Duration successes or a Wonder."]);
+  if(c.permAlt&&S.dur>=6)N.push(["","You don't need the 6 Duration successes as well. Take them out of Duration."]);
+  if(c.perm&&(S.sph.Matter||S.sph.Forces||S.sph.Life))N.push(["","A permanent change to a thing earns no permanent Paradox, unless the change is extremely reality-violating. A lasting change to someone's own body still follows the stickydox list on the Paradox page."]);
+  if(c.perm&&S.sph.Correspondence>0)N.push([S.sph.Prime>=4?"good":"bad","A permanent Correspondence or space Effect also needs a Prime 4 anchor."]);
+  if(conjures)N.push(["",c.perm?"Conjuring costs no Quintessence, even when it's made permanent.":"Conjuring costs no Quintessence. When the Duration ends the conjured thing vanishes, and anything combined from different Spheres splits apart again. To keep it, use 6 Duration successes or a Wonder."]);
+  if(S.power==="damage"&&S.sph.Prime>=3)N.push(["","If this is a Prime-force weapon (a sword of light, an energy blade, a Quintessence bolt), it costs 1 Quintessence per use, or per turn while it lasts. That's the only conjuring that costs Quintessence."]);
+  if(c.steps===0&&!c.perm&&S.subject!=="person"&&S.power!=="damage")N.push(["","With no Duration bought, it lasts only while the mage concentrates, and it counts toward juggling."]);
   if((S.mods.back||0))N.push(["","Going back in time stacks Paradox. See the Time page."]);
   if(c.need>5)N.push(["",`${c.need} successes is a lot for one roll. Think about a ritual (extended rolls), or splitting the Effect.`]);
   if(c.vul&&c.pBotch>=10)N.push(["bad","A botch here would dump 10 or more Paradox. Brace for a backlash."]);
@@ -528,7 +554,7 @@ $("copy").addEventListener("click",async()=>{
   const c=calc();const sph=SPHERES.filter(s=>S.sph[s]).map(s=>`${s} ${S.sph[s]}`).join(", ")||"no Spheres";
   const lines=[`**${S.name||"Unnamed Effect"}**`,`${sph} · ${$("styleChip").textContent}`,`Difficulty ${c.roll}${c.thresh?` (+${c.thresh} threshold)`:""} · ${c.need} successes needed`];
   if(S.power==="damage")lines.push(`Damage: ${c.levels} ${c.dtype}`);if(S.power==="heal")lines.push(`Heals ${c.levels} health levels`);if(S.power==="quint")lines.push(`Channels ${c.quint} Quintessence`);
-  if(c.targets)lines.push(`Subjects: ${c.targets+1}`);lines.push(`Lasts: ${c.durLabel}`);lines.push(`Paradox: ${c.pOk} on success, ${c.pBotch} on a botch`);
+  if(c.targets)lines.push(`Subjects: ${c.targets+1}`);lines.push(`Lasts: ${c.durLabel}${{wonder:" (as a Wonder)"}[S.perm]||""}`);lines.push(`Paradox: ${c.pOk} on success, ${c.pBotch} on a botch`);
   const txt=lines.join("\n");const b=$("copy");
   try{await navigator.clipboard.writeText(txt);b.textContent="Copied"}catch(e){b.textContent="Couldn't copy"}
   setTimeout(()=>b.textContent="Copy summary",1600);

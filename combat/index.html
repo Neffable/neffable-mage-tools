@@ -181,8 +181,9 @@ details[open]>summary{margin-bottom:12px}
           <label class="full">What's happening?<input id="name" placeholder="e.g. Nix hurls lightning at a ganger"></label>
           <label class="full">Tactic
             <select id="tac">
-              <option value="open">Openly magickal (bolt, blast, curse): one Arete roll counts twice</option>
-              <option value="focus">Focused magick (the punch or gun is the focus)</option>
+              <option value="open">Aimed magick (bolt, fireball, magick-boosted bullet): roll to hit, Arete for damage</option>
+              <option value="direct">Direct assault (boiling blood, a curse, claws inside): Arete only, can't be dodged</option>
+              <option value="focus">Focused magick (the punch or gun is the focus; the magick replaces its damage)</option>
               <option value="indirect">Indirect assault (earthquake, poison, weakened scaffolding)</option>
               <option value="mev">Magick enhances violence (a spell boosts a mundane attack)</option>
               <option value="vem">Violence enhances magick (the act fuels a spell)</option>
@@ -193,7 +194,7 @@ details[open]>summary{margin-bottom:12px}
         <div class="fields" id="atkFields">
           <label id="fCast">Arete successes<input id="cast" type="number" min="0" max="30" inputmode="numeric"></label>
           <label id="fBotch" class="check" style="align-self:end"><input type="checkbox" id="botch"> The Arete roll botched</label>
-          <label id="fAtk">Attack roll successes (Attribute + Ability)<input id="atk" type="number" min="0" max="30" inputmode="numeric"></label>
+          <label id="fAtk">To-hit successes (Attribute + Ability)<input id="atk" type="number" min="0" max="30" inputmode="numeric"></label>
           <label id="fBaseDiff">Difficulty it lowers<input id="basediff" type="number" min="3" max="10" inputmode="numeric"></label>
           <label id="fTarget">Aimed at
             <select id="target"><option value="person">Another person or being</option><option value="thing">A thing or the area</option></select>
@@ -223,7 +224,7 @@ details[open]>summary{margin-bottom:12px}
           <label id="fCm">Countermagick successes (Arete, diff 7)<input id="cm" type="number" min="0" max="20" inputmode="numeric"></label>
           <label id="fSoak">Soak successes<input id="soak" type="number" min="0" max="20" inputmode="numeric"></label>
         </div>
-        <p class="hint">Countermagick is a full action and needs a dot in one of the attacking Spheres. It cuts the spell itself; a dodge only cuts the attack.</p>
+        <p class="hint">Countermagick is a full action and needs a dot in one of the attacking Spheres. It cuts the spell itself; a dodge only cuts the to-hit roll.</p>
       </section>
     </div>
     <div class="col">
@@ -231,7 +232,7 @@ details[open]>summary{margin-bottom:12px}
         <div class="bar" style="justify-content:space-between"><h2 id="h-res">3. What happens</h2><span class="chip" id="verdict"></span></div>
         <div class="big">
           <div class="stat"><b id="rCast">0</b><span>Spell successes left</span></div>
-          <div class="stat"><b id="rAtk">0</b><span>Attack successes left</span></div>
+          <div class="stat"><b id="rAtk">0</b><span>To-hit successes left</span></div>
           <div class="stat hero"><b id="rDmg">0</b><span id="rDmgL">Health levels</span></div>
         </div>
         <div class="flow" id="flow"></div>
@@ -247,10 +248,10 @@ const KEY="neffable-combat-helper";
 const F=["name","tac","cast","botch","atk","basediff","target","type","dmg","forces","weapon","unseen","spotted","dodge","resist","aware","cm","soak"];
 const NUM=new Set(["cast","atk","basediff","dodge","resist","cm","soak"]);
 const blank=()=>({name:"",tac:"open",cast:0,botch:false,atk:0,basediff:6,target:"person",type:"phys",dmg:"lethal",forces:false,weapon:"",unseen:false,spotted:false,dodge:0,resist:0,aware:true,cm:0,soak:0});
-const example=()=>Object.assign(blank(),{name:"Nix hurls lightning at a ganger, who dives for cover",tac:"open",cast:4,dmg:"aggravated",forces:true,dodge:2,soak:0});
+const example=()=>Object.assign(blank(),{name:"Nix hurls lightning at a ganger, who dives for cover",tac:"open",cast:4,atk:3,dmg:"aggravated",forces:true,dodge:2,soak:0});
 let S=example();try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.tac)S=Object.assign(blank(),v)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const HINT={open:"One Arete roll counts twice: once as the casting roll and once as the attack. A dodge cuts only the attack count; if anything is left, the spell hits with all its casting successes.",focus:"Two rolls, one action: Arete for the magick, Attribute + Ability to hit. Damage comes from the Effect's successes, in the form of the weapon.",indirect:"Arete only. Nothing is aimed, so there's no attack roll to dodge. Usually coincidental, and often nobody notices until later.",mev:"Cast the Effect as its own action. Each success lowers the attack's difficulty by 1, to a maximum of −3. Coincidental if it could pass for luck, vulgar if it looks impossible.",vem:"Roll the attack first. Each success lowers the Arete difficulty by 1, to a maximum of −3. To do both in one turn, split the dice pool or use Time 3."};
+const HINT={open:"One action, two rolls: Attribute + Ability to hit (Dexterity + Athletics for a hurled fireball, Dexterity + Firearms for a boosted bullet), and Arete for the magick. The dodge cancels to-hit successes only. If any are left, the Arete successes set the damage. To-hit successes never add damage, and an aimed Effect can't be held to build up successes.",direct:"Nothing travels to the target, so it can't be dodged. Arete only. The defences are countermagick, resisting with Willpower, and the 2-success minimum for working magick on someone else.",focus:"Two rolls, one action: Arete for the magick, Attribute + Ability to hit. Damage comes from the Arete successes, in the form of the weapon. The magick replaces the weapon's own damage; the two don't stack.",indirect:"Arete only. Nothing is aimed, so there's no attack roll to dodge. Usually coincidental, and often nobody notices until later.",mev:"Cast the Effect as its own action. Each success lowers the attack's difficulty by 1, to a maximum of −3. Coincidental if it could pass for luck, vulgar if it looks impossible.",vem:"Roll the attack first. Each success lowers the Arete difficulty by 1, to a maximum of −3. To do both in one turn, split the dice pool or use Time 3."};
 const lv=s=>s<=1?0:2*(s-1);
 function calc(){
   const t=S.tac,st=[],N=[];let verdict="",vk="",castLeft=0,atkLeft=0,dmg=0,dmgLabel="Health levels";
@@ -269,26 +270,27 @@ function calc(){
   if(S.cast===0){st.push(["bad","No successes: no magick."]);return {st,N,verdict:"No magick",vk:"warn",castLeft:0,atkLeft:0,dmg:0,dmgLabel}}
   const fizzled=castLeft<minS;
   if(fizzled&&t!=="focus"){st.push(["bad",other?"An Effect aimed at someone else needs at least 2 successes left, so it fizzles completely.":"Nothing left: it fizzles."]);return {st,N,verdict:"Fizzles",vk:"bad",castLeft,atkLeft:0,dmg:0,dmgLabel}}
-  const canDodge=t!=="indirect"&&S.type!=="mental"&&(!S.unseen||S.spotted);
-  if(t==="open"){atkLeft=Math.max(0,S.cast-S.cm-(canDodge?S.dodge:0));
-    if(S.type==="mental"){atkLeft=Math.max(0,S.cast-S.cm-(S.aware?S.resist:0));}
-  }
-  if(t==="focus"){atkLeft=Math.max(0,S.atk-(canDodge?S.dodge:0));st.push(["",`The attack roll scores ${S.atk}.`]);}
-  if(t==="indirect")atkLeft=castLeft;
+  const aimed=t==="open"||t==="focus";
+  const canDodge=aimed&&S.type!=="mental"&&(!S.unseen||S.spotted);
+  if(aimed){atkLeft=Math.max(0,S.atk-(canDodge?S.dodge:0));st.push(["",`The to-hit roll scores ${S.atk}.`]);}
+  else atkLeft=castLeft;
+  if(t==="direct"&&S.type!=="mental")st.push(["","Nothing travels to the target, so there's no dodge."]);
   if(t!=="indirect"){
     if(S.type==="mental"){if(S.aware&&S.resist)st.push(["",`Willpower resistance cancels ${S.resist} of the attacker's successes.`]);else if(!S.aware)st.push(["","The target doesn't realise they're under attack, so they can't resist."]);}
+    else if(!aimed){}
     else if(S.unseen&&!S.spotted)st.push(["","Nobody saw it coming, so there's no dodge."]);
-    else if(S.dodge)st.push(["",`The dodge cancels ${S.dodge} from the ${t==="open"?"attack count (never the spell)":"attack roll"}.`]);
+    else if(S.dodge)st.push(["",`The dodge cancels ${S.dodge} to-hit success${S.dodge===1?"":"es"} (never the spell's).`]);
   }
   if(S.type==="mental"){castLeft=Math.max(0,castLeft-(S.aware?S.resist:0));atkLeft=castLeft;if(castLeft<minS){st.push(["bad","Resisted: not enough successes left to affect them."]);return {st,N,verdict:"Resisted",vk:"good",castLeft,atkLeft,dmg:0,dmgLabel}}}
   if(t==="focus"&&fizzled){
     st.push(["bad","Countermagick strips away the magick."]);
     if(atkLeft>0){st.push(["",`The ${S.weapon?"blow":"blow or bullet"} still lands as a plain attack${S.weapon?`: ${S.weapon}`:""}.`]);return {st,N,verdict:"Mundane hit",vk:"warn",castLeft,atkLeft,dmg:0,dmgLabel}}
     st.push(["","And the attack misses too."]);return {st,N,verdict:"Miss",vk:"good",castLeft,atkLeft,dmg:0,dmgLabel}}
-  if(atkLeft<=0){st.push(["bad",t==="open"?"Every attack success is cancelled, so it misses. The spell still went off, and may hit the scenery.":"The attack misses. The magick worked but went wild, and can still wreck the scenery."]);return {st,N,verdict:"Miss",vk:"warn",castLeft,atkLeft:0,dmg:0,dmgLabel}}
+  if(atkLeft<=0){st.push(["bad",t==="open"?"Every to-hit success is cancelled, so it misses. The spell still went off, and may hit the scenery.":"The attack misses. The magick worked but went wild, and can still wreck the scenery."]);return {st,N,verdict:"Miss",vk:"warn",castLeft,atkLeft:0,dmg:0,dmgLabel}}
   // damage
   const ds=castLeft+(S.forces?1:0);let raw=lv(ds);if(raw>20){raw=20;N.push(["","Capped at 20 health levels."])}
   st.push(["good",`${t==="indirect"?"It lands.":"It hits."} ${castLeft} spell success${castLeft===1?"":"es"}${S.forces?" + 1 free for Forces":""} = ${raw} ${S.dmg} health level${raw===1?"":"s"}${t==="focus"?", in the form of the weapon":""}.`]);
+  if(aimed&&S.type!=="mental")N.push(["",t==="focus"?"To-hit successes only land the blow. The magick's damage replaces the weapon's own; the two don't stack.":"To-hit successes only decide whether it lands; they never add damage. If magick boosts a bullet or blade, this damage replaces the weapon's."]);
   let soakOK=S.type==="phys";dmg=raw;
   if(S.soak){if(soakOK){dmg=Math.max(0,raw-S.soak);st.push(["",`Soak takes off ${Math.min(S.soak,raw)}.`]);}else st.push(["bad",S.type==="mental"?"Mental attacks can't be soaked. Armour and Stamina do nothing.":"Pure reality-alteration can't be soaked without countermagick or specific protection."]);}
   if(S.dmg==="aggravated"&&S.soak&&soakOK)N.push(["","Aggravated damage usually can't be soaked by ordinary mortals. Check what protection the target has."]);
@@ -301,10 +303,10 @@ function render(){
   F.forEach(f=>{const el=$(f);if(el.type==="checkbox")el.checked=!!S[f];else el.value=S[f]});
   const t=S.tac,show=(id,on)=>$(id).hidden=!on;
   const fight=!(t==="mev"||t==="vem");
-  show("fCast",t!=="vem");show("fBotch",t!=="vem");show("fAtk",t==="focus"||t==="vem");show("fBaseDiff",!fight);
+  show("fCast",t!=="vem");show("fBotch",t!=="vem");show("fAtk",t==="focus"||t==="open"||t==="vem");show("fBaseDiff",!fight);
   ["fTarget","fType","fDmg","fForces"].forEach(id=>show(id,fight));show("fWeapon",t==="focus");
   $("h-def").closest("section").hidden=!fight;
-  show("fSpot",S.unseen);show("fDodge",S.type!=="mental"&&t!=="indirect");show("fResist",S.type==="mental");show("fAware",S.type==="mental");show("fSoak",S.type==="phys");show("fSeen",t!=="indirect"&&S.type!=="mental");
+  show("fSpot",S.unseen);show("fDodge",S.type!=="mental"&&(t==="open"||t==="focus"));show("fResist",S.type==="mental");show("fAware",S.type==="mental");show("fSoak",S.type==="phys");show("fSeen",(t==="open"||t==="focus")&&S.type!=="mental");
   $("fBaseDiff").firstChild.textContent=t==="mev"?"Attack's normal difficulty":"Arete's normal difficulty";
   $("tacHint").textContent=HINT[t];
   const c=calc();save();
