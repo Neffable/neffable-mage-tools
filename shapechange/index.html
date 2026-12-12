@@ -315,6 +315,7 @@ function calc(){
   else if(S.attr)N.push(["good","An Attribute boost that lasts a day or less doesn't bleed."]);
   if(S.gear==="cons"&&S.items)N.push(["","Consecrated items keep a Resonance link: an enemy using one against its owner gets −3 difficulty until it's deconsecrated."]);
   if(S.gear==="none")N.push(["","Always ask what happens to the clothes. Tight clothes bind the new shape, loose ones tangle it."]);
+  if(dur===6)N.push(["","Permanent the many-successes way: the base plus 6 in Duration. The only other way to make a transformation stick is to make it a Wonder, which takes Prime 4 and the full crafting process. A change that gives the body something a human Pattern can't do still earns stickydox (see the Paradox page)."]);
   if(dur===6)N.push(["","Another mage with similar Life can reweave the original form: unweaving that beats the original successes, or a Life 4 or 5 shapechange back."]);
   if(S.selves)N.push(["","Each self has the mage's full health and Abilities. When they reunite, the mage takes all the damage they suffered."]);
   if(need>5)N.push(["",`${need} successes is a ritual. Track it in the <a href="../rituals/">Ritual Tracker</a>.`]);
