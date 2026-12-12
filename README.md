@@ -14,16 +14,17 @@ You can also launch them as a Discord Activity in our server.
 **At the table**
 - **Spell Book**: save your mage's Effects and roll them at the table
 - **Effect Builder**: Spheres, difficulty, successes, damage, duration and Paradox
+- **Coincidence Dial**: coincidental or vulgar? Describe the spell and watch the needle (opens in Claude)
 - **Magick Combat Helper**: attacks, dodges, countermagick and soak
 - **Countermagick Helper**: countering, dispelling, reflecting, anti-magick and unweaving
-- **Time Effect Helper**: Time Effects, how far they reach, and stacked Paradox
 
 **Big workings**
 - **Ritual Tracker**: rolls, roll limit, penalties, breaks and Paradox
 - **Ward Calculator**: ward objectives, successes, Quintessence and Paradox
-- **Wonder Crafting Card**: building Talismans, Devices, Fetishes and more
+- **Wonder Crafting**: building Talismans, Devices, Fetishes and more
+- **Time Effect Helper**: Time Effects, how far they reach, and stacked Paradox
 
-**Shapes, spirits and travel**
+**Shapes, spirits and space**
 - **Shapechange Builder**: transformations, acclimation and Pattern bleeding
 - **Summon, Bargain, Bind**: a step-by-step spirit walkthrough
 - **Mystic Travel Calculator**: teleports, portals, flight and moving mountains

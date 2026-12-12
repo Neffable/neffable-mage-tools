@@ -293,6 +293,7 @@ let S=example();
 try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.cfg&&Array.isArray(v.log))S={cfg:Object.assign(blankCfg(),v.cfg),log:v.log}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const sg=v=>(v>0?"+":v<0?"−":"")+Math.abs(v);
+const stamTxt=d=>d<=9?`${d}`:`9 (needing ${d-8} successes)`;
 const TIERS={brief:["Brief Rite",[2,5,7,10]],cer:["Ceremony",[60,120,180,240]],great:["Great Work",[300,600,900,1200]]};
 const fmt=m=>{if(m<60)return `${m} min`;const d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=m%60;return [d?`${d} day${d>1?"s":""}`:"",h?`${h} h`:"",mi?`${mi} min`:""].filter(Boolean).join(" ")};
 
@@ -334,19 +335,19 @@ function replay(){
     else if(e.t==="interf"){st.interf++;st.needInterf=false;
       if(e.ok&&st.interf<2){txt="Interference: Willpower roll held. No cost"}
       else{cls="botch";txt=botch(st.interf>=2?"Second turn of interference: the ritual botches":"Interference: Willpower roll failed. The ritual botches")}}
-    else if(e.t==="stam"){const k=st.stamDone;const d=c.base+k+(st.stamPushed?3:0);st.stamDone++;st.stamPushed=false;
+    else if(e.t==="stam"){const k=st.stamDone;const d=stamTxt(6+k);st.stamDone++;st.stamPushed=false;
       if(e.r==="pass")txt=`Stamina roll at ${d}: passed. Another hour`;
-      else if(e.r==="fail"){st.stamFailed=true;cls="warn";txt=`Stamina roll at ${d}: failed. Exhaustion sets in`}
+      else if(e.r==="fail"){st.stamFailed=true;cls="warn";txt=`Stamina roll at ${d}: failed. Exhaustion forces a break`}
       else{st.needInterf=true;cls="botch";txt=`Stamina roll at ${d}: botched. That counts as interference`}}
-    else if(e.t==="push"){st.stamFailed=false;st.stamPushed=true;st.wpSpent++;txt="Spent Willpower to push on. Next Stamina roll +3"}
-    else if(e.t==="break"){st.wpSpent++;st.breaks++;st.sess=0;st.stamDone=0;st.stamPushed=false;st.needResume=true;txt=`Break ${st.breaks}: spent Willpower to hold the rite. Stamina clock reset`}
+    else if(e.t==="push"){st.stamFailed=false;st.wpSpent++;txt="Spent Willpower to push on (old rule, no longer used)"}
+    else if(e.t==="break"){st.stamFailed=false;st.wpSpent++;st.breaks++;st.sess=0;st.stamDone=0;st.stamPushed=false;st.needResume=true;txt=`Break ${st.breaks}${e.forced?" (forced by exhaustion)":""}: spent Willpower to hold the rite. Stamina clock reset`}
     else if(e.t==="resume"){st.needResume=false;const d=c.base+Math.max(0,st.breaks-1);if(e.ok)txt=`Picked up again (Wits + Esoterica at ${d})`;else{st.ended="ruined";cls="botch";txt=`Couldn't pick it up again (Wits + Esoterica at ${d}). The process is ruined`}}
     else if(e.t==="stop"){st.ended="stopped";txt="Called it off"}
     st.rows.push({i,txt,cls});
   });
   st.diff=dNow();st.roll=Math.min(9,st.diff);st.thresh=Math.max(0,st.diff-9);st.needNow=needNow();st.have=have();
   st.extra=Math.max(0,st.rolls-1);
-  const hours=Math.floor(st.sess/60);st.stamDue=Math.max(0,hours-c.stamina)-st.stamDone;st.stamDiff=c.base+st.stamDone+(st.stamPushed?3:0);
+  const hours=Math.floor(st.sess/60);st.stamDue=Math.max(0,hours-c.stamina)-st.stamDone;st.stamDiff=stamTxt(6+st.stamDone);
   st.wpLeft=c.wpTemp-st.wpSpent;
   return {u,st};
 }
@@ -372,7 +373,7 @@ function render(){
   else if(st.pending){k="bad";B=`Botch! The rite is about to blow. Save it with one turn, one Willpower point and one success already rolled (you have ${st.total}), then carry on at +1. Or let it collapse for ${u.bp+st.extraAtBotch} Paradox.<div class="actions">${btn("save","Save it","primary")}${btn("collapse","Let it collapse","bad")}</div>`;
     if(st.total<1)B=`Botch, and there's no success to spend on saving it. The ritual collapses for ${u.bp+st.extraAtBotch} Paradox.<div class="actions">${btn("collapse","Accept it","bad")}</div>`}
   else if(st.needInterf){k="bad";B=`The Stamina botch counts as interference. Roll Willpower at difficulty 8.<div class="actions">${btn("iok","Held together","good")}${btn("ibad","Failed","bad")}</div>`}
-  else if(st.stamFailed){k="warn";B=`Exhaustion sets in. Call off the ritual, or spend a Willpower point to keep going (the next Stamina roll is +3).<div class="actions">${btn("push","Spend Willpower","primary")}${btn("stop","Call it off")}</div>`}
+  else if(st.stamFailed){k="warn";B=st.wpLeft>0?`Exhaustion forces a break. The mage has to stop and rest: spend a Willpower point to hold the rite, then pick it up again with Wits + Esoterica. The rite isn't lost, and the Stamina clock starts over.<div class="actions">${btn("fbrk","Take the break","primary")}${btn("stop","Call it off")}</div>`:`Exhaustion forces a break, but the mage has no Willpower left to hold the rite. It ends here, as if called off.<div class="actions">${btn("stop","Call it off","primary")}</div>`}
   else if(st.needResume){k="warn";B=`On a break. To pick up again, roll Wits + Esoterica (or Technology) at difficulty ${c.base+Math.max(0,st.breaks-1)}, no modifiers. The work area must stay undisturbed, and no more than 48 hours can pass.<div class="actions">${btn("rok","Picked it up","good")}${btn("rbad","Failed","bad")}</div>`}
   $("banner").innerHTML=B?`<div class="banner ${k}">${B}</div>`:"";
   const blocked=!!(st.ended||st.pending||st.needInterf||st.stamFailed||st.needResume);
@@ -393,7 +394,7 @@ function render(){
   $("stamLines").innerHTML=[["This session",fmt(st.sess)||"0 min"],["Free hours",`${free} (one per Stamina dot)`],["Stamina rolls made",`${st.stamDone}`]].map(([a,b])=>`<div class="line"><span>${a}</span><span>${b}</span></div>`).join("");
   let sb="";
   if(!st.ended&&!st.stamFailed&&!st.needInterf&&st.stamDue>0)sb=`<div class="banner warn">Stamina roll due${st.stamDue>1?` (${st.stamDue} hours' worth)`:""}: roll Stamina at difficulty ${st.stamDiff}.<div class="actions">${btn("spass","Passed","good")}${btn("sfail","Failed")}${btn("sbotch","Botched","bad")}</div></div>`;
-  else if(!st.ended)sb=`<p class="hint">${hrs<free?`${fmt(Math.round((free-hrs)*60))} until the first Stamina roll.`:"Stamina rolls come once an hour from here."}${u.tier==="great"?" A break resets the clock.":""}</p>`;
+  else if(!st.ended)sb=`<p class="hint">${hrs<free?`${fmt(Math.round((free-hrs)*60))} until the first Stamina roll.`:"Stamina rolls come once an hour from here, at difficulty 6 and +1 for each one after the first."} A failed Stamina roll forces a break; only a botch counts as interference.${u.tier==="great"?" A break resets the clock.":""}</p>`;
   $("stamBox").innerHTML=sb;
   // log
   $("log").innerHTML=st.rows.length?st.rows.slice().reverse().map(r=>`<div class="ev ${r.cls}"><span class="k">${r.i+1}</span><span>${r.txt}</span><span></span></div>`).join(""):`<p class="hint">Nothing logged yet. Roll Arete at difficulty ${st.roll} and log the successes.</p>`;
@@ -401,7 +402,7 @@ function render(){
 }
 
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;
-  const a=b.dataset.act;const M={save:{t:"save"},collapse:{t:"collapse"},iok:{t:"interf",ok:true},ibad:{t:"interf",ok:false},push:{t:"push"},stop:{t:"stop"},rok:{t:"resume",ok:true},rbad:{t:"resume",ok:false},spass:{t:"stam",r:"pass"},sfail:{t:"stam",r:"fail"},sbotch:{t:"stam",r:"botch"}};
+  const a=b.dataset.act;const M={save:{t:"save"},collapse:{t:"collapse"},iok:{t:"interf",ok:true},ibad:{t:"interf",ok:false},fbrk:{t:"break",forced:true},stop:{t:"stop"},rok:{t:"resume",ok:true},rbad:{t:"resume",ok:false},spass:{t:"stam",r:"pass"},sfail:{t:"stam",r:"fail"},sbotch:{t:"stam",r:"botch"}};
   if(M[a]){S.log.push(M[a]);render()}});
 FIELDS.forEach(f=>$(f).addEventListener("input",e=>{const el=e.target;let v=el.type==="checkbox"?el.checked:el.value;if(NUM.has(f)){v=parseInt(v,10);if(isNaN(v))return;}S.cfg[f]=v;render()}));
 const resetEntry=()=>{$("eS").value=0;$("eH").value=0;$("wpAuto").checked=false};
